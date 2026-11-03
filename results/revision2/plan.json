@@ -1,0 +1,286 @@
+{
+  "written": "2026-11-02, before the first revision-campaign run",
+  "purpose": "Second revision campaign answering the major-revision review (load grid, workload/stack generality, controller baselines, tracing confound).",
+  "protocol": {
+    "duration_s": 90,
+    "warmup_s": 10,
+    "pool_size": 8,
+    "service_mean_ms": 10,
+    "service_sigma": 0.5,
+    "start_gate": "total host busy <= 12.5% (1.0 core) for 3 consecutive 1 s windows; aligned with the contamination limit",
+    "contamination_limit_cores": 1.0,
+    "contaminated_folders": "all kept on disk with a .contaminated suffix; none deleted"
+  },
+  "phase8_fine_sweep": {
+    "grid": "rate_k = 40 * 1.12^(k-1) req/s, k = 1..26, identical for every shape (not derived from the model)",
+    "shapes": [
+      "chain_D2",
+      "chain_D4",
+      "chain_D8",
+      "sg_D3_F4",
+      "diamond_D3_W4",
+      "diamond_D3_W8"
+    ],
+    "runtime": "sync, burn fraction 0.1",
+    "replicates": 2,
+    "stop_rule": "stop a sweep after 2 consecutive unstable levels; unstable = mean root pool utilization >= 0.9 or mean timeout fraction > 1%",
+    "analysis": "Theta* by the unchanged curvature estimator on the dense grid with a 1000-resample two-stage bootstrap 95% percentile interval; compare with the Phase 1 bracket and with the model's analytic capacity. Report also the last stable level."
+  },
+  "phase9_generality": {
+    "grid_and_stop_rule": "as Phase 8",
+    "shapes": [
+      "chain_D4",
+      "chain_D8",
+      "diamond_D3_W8"
+    ],
+    "work_models": [
+      "python sync burn 0.5",
+      "python sync burn 1.0",
+      "go_sync burn 0.1",
+      "go_sync burn 1.0"
+    ],
+    "hypothesis_tested": "the root pool binds before the CPU (pool utilization >= 0.9 while host CPU well below 1) holds only for wait-dominated work; with CPU-dominated work the binding resource is CPU (Go) or the per-process interpreter lock (Python).",
+    "analysis": "last stable level, Theta*, root pool utilization and node CPU cores at the last stable level, per work model."
+  },
+  "phase10_controllers": {
+    "workload": "chain_D4, fault at vertex 2 during 35-65% of the run, SLA 250 ms",
+    "loads": {
+      "L3": "0.5 x 192.8 = 96.4 req/s",
+      "L5": "0.8 x 192.8 = 154.2 req/s"
+    },
+    "controllers": [
+      "static_cb",
+      "naive_retry",
+      "retry_budget",
+      "dagor",
+      "deadline_only",
+      "gradient_only",
+      "dacshed",
+      "dacshed_retry"
+    ],
+    "replicates": 3,
+    "extra_cells": [
+      "slowdown at vertex 1 and vertex 3 (L5) for naive_retry, dagor, deadline_only, dacshed",
+      "diamond_D3_W4 slowdown at a shared leaf, 0.8 x pool limit",
+      "DAC-Shed constant sensitivity at L5 under slowdown and hang: beta 0.70/0.95, theta_high 2/4, L_min 2/8, SLA 150/400 ms"
+    ],
+    "metrics": "goodput within SLA, success fraction, P99.9 of successful requests, P99.9 of all requests with failures counted at the SLA (penalized), all reported together with 95% bootstrap intervals over replicates",
+    "primary_comparison": "dacshed against each baseline at L5 under slowdown and hang, on goodput. dacshed_retry against naive_retry and retry_budget under errors."
+  },
+  "phase11_tracing": {
+    "design": "randomized complete blocks; each block contains the rate-0 baseline and six traced configurations (batch/sync x 0.10/0.25/1.00), order shuffled per block with a fixed seed; high-load and low-load blocks alternate",
+    "loads": {
+      "low": "38.6 req/s, 3 blocks",
+      "high": "115.7 req/s, 5 blocks"
+    },
+    "analysis": "within-block paired differences against the same block's baseline; median and 95% bootstrap interval over blocks; background cores reported per run; a regression of P99 on background cores as a covariate check. No sign test over configurations sharing one baseline."
+  },
+  "model_freeze": {
+    "frozen_at": "2026-11-02T13:29:59+05:30",
+    "accepted_phase8_runs_at_freeze": 0,
+    "sha256": [
+      "4bba6dca30d2a2c0cde1fcb09735242bd7d4a0a9013a84f1911c67697f360bea  src/moment_model.py",
+      "764269c65c9a7789ddbcb0e1f3a9c0ec00b011b76fa6a41d42f835c498c9ffa9  src/analytical_dag_model.py",
+      "ad7c48afaf876f22086c74a918d9a818e4b8bf8da69eb9353e280c4ff22aed5f  src/lqn_style_model.py",
+      "bf01a9b6fcea1f28da748f2d15060a3e682ee5a76a8d4c08bc80c4634d7b3087  src/des_holding_model.py"
+    ],
+    "rule": "M0, M2 (moment propagation), the LQN-style mean solution and the DES are evaluated unchanged on Phase 8 and Phase 9 data; no parameter of any model may change after this point.",
+    "context": "M2 was formulated after the Phase 1 data were analysed (in-sample), so Phase 8 is its out-of-sample test."
+  },
+  "binding_resource_predictions": {
+    "written": "2026-11-02T13:56:31+05:30",
+    "accepted_phase8_or_9_runs_at_writing": 0,
+    "sha256": "bdadbed3de17a605c274e361c321db4613b5357bc7adf11f7a207553dbc13389  src/binding_resource.py",
+    "test": "For each sweep, the predicted binding resource should be the one saturated at the first unstable level: pool -> root (or pool_vertex) utilization >= 0.9 with the busiest vertex well below its process limit; process -> busiest vertex near 1 core (Python) at the knee; host -> node CPU near the usable cores. The measured knee should lie below the predicted capacity.",
+    "predictions": [
+      {
+        "sweep": "chain_D2-sync-burn010",
+        "binding": "pool",
+        "pool_rps": 390.2,
+        "process_rps": 724.6,
+        "host_rps": 2608.7,
+        "pool_vertex": 0,
+        "process_vertex": 0,
+        "f_star_root": 0.218
+      },
+      {
+        "sweep": "chain_D4-sync-burn010",
+        "binding": "pool",
+        "pool_rps": 192.8,
+        "process_rps": 724.6,
+        "host_rps": 1304.3,
+        "pool_vertex": 0,
+        "process_vertex": 0,
+        "f_star_root": 0.481
+      },
+      {
+        "sweep": "chain_D8-sync-burn010",
+        "binding": "pool",
+        "pool_rps": 95.8,
+        "process_rps": 724.6,
+        "host_rps": 652.2,
+        "pool_vertex": 0,
+        "process_vertex": 0,
+        "f_star_root": 1.006
+      },
+      {
+        "sweep": "sg_D3_F4-sync-burn010",
+        "binding": "host",
+        "pool_rps": 258.1,
+        "process_rps": 724.6,
+        "host_rps": 248.4,
+        "pool_vertex": 0,
+        "process_vertex": 0,
+        "f_star_root": 0.35
+      },
+      {
+        "sweep": "diamond_D3_W4-sync-burn010",
+        "binding": "process",
+        "pool_rps": 200.0,
+        "process_rps": 181.2,
+        "host_rps": 401.3,
+        "pool_vertex": 5,
+        "process_vertex": 5,
+        "f_star_root": 0.35
+      },
+      {
+        "sweep": "diamond_D3_W8-sync-burn010",
+        "binding": "process",
+        "pool_rps": 100.0,
+        "process_rps": 90.6,
+        "host_rps": 208.7,
+        "pool_vertex": 9,
+        "process_vertex": 9,
+        "f_star_root": 0.35
+      },
+      {
+        "sweep": "chain_D4-sync-burn050",
+        "binding": "process",
+        "pool_rps": 192.8,
+        "process_rps": 185.9,
+        "host_rps": 334.6,
+        "pool_vertex": 0,
+        "process_vertex": 0,
+        "f_star_root": 0.481
+      },
+      {
+        "sweep": "chain_D8-sync-burn050",
+        "binding": "pool",
+        "pool_rps": 95.8,
+        "process_rps": 185.9,
+        "host_rps": 167.3,
+        "pool_vertex": 0,
+        "process_vertex": 0,
+        "f_star_root": 1.006
+      },
+      {
+        "sweep": "diamond_D3_W8-sync-burn050",
+        "binding": "process",
+        "pool_rps": 100.0,
+        "process_rps": 23.2,
+        "host_rps": 53.5,
+        "pool_vertex": 9,
+        "process_vertex": 9,
+        "f_star_root": 0.35
+      },
+      {
+        "sweep": "chain_D4-sync-burn100",
+        "binding": "process",
+        "pool_rps": 192.8,
+        "process_rps": 96.3,
+        "host_rps": 173.4,
+        "pool_vertex": 0,
+        "process_vertex": 0,
+        "f_star_root": 0.481
+      },
+      {
+        "sweep": "chain_D8-sync-burn100",
+        "binding": "host",
+        "pool_rps": 95.8,
+        "process_rps": 96.3,
+        "host_rps": 86.7,
+        "pool_vertex": 0,
+        "process_vertex": 0,
+        "f_star_root": 1.006
+      },
+      {
+        "sweep": "diamond_D3_W8-sync-burn100",
+        "binding": "process",
+        "pool_rps": 100.0,
+        "process_rps": 12.0,
+        "host_rps": 27.7,
+        "pool_vertex": 9,
+        "process_vertex": 9,
+        "f_star_root": 0.35
+      },
+      {
+        "sweep": "chain_D4-go_sync-burn010",
+        "binding": "pool",
+        "pool_rps": 192.8,
+        "process_rps": 7207.2,
+        "host_rps": 1621.6,
+        "pool_vertex": 0,
+        "process_vertex": 0,
+        "f_star_root": 4.139
+      },
+      {
+        "sweep": "chain_D8-go_sync-burn010",
+        "binding": "pool",
+        "pool_rps": 95.8,
+        "process_rps": 7207.2,
+        "host_rps": 810.8,
+        "pool_vertex": 0,
+        "process_vertex": 0,
+        "f_star_root": 8.339
+      },
+      {
+        "sweep": "diamond_D3_W8-go_sync-burn010",
+        "binding": "pool",
+        "pool_rps": 100.0,
+        "process_rps": 900.9,
+        "host_rps": 259.5,
+        "pool_vertex": 9,
+        "process_vertex": 9,
+        "f_star_root": 3.089
+      },
+      {
+        "sweep": "chain_D4-go_sync-burn100",
+        "binding": "host",
+        "pool_rps": 192.8,
+        "process_rps": 791.3,
+        "host_rps": 178.0,
+        "pool_vertex": 0,
+        "process_vertex": 0,
+        "f_star_root": 4.139
+      },
+      {
+        "sweep": "chain_D8-go_sync-burn100",
+        "binding": "host",
+        "pool_rps": 95.8,
+        "process_rps": 791.3,
+        "host_rps": 89.0,
+        "pool_vertex": 0,
+        "process_vertex": 0,
+        "f_star_root": 8.339
+      },
+      {
+        "sweep": "diamond_D3_W8-go_sync-burn100",
+        "binding": "host",
+        "pool_rps": 100.0,
+        "process_rps": 98.9,
+        "host_rps": 28.5,
+        "pool_vertex": 9,
+        "process_vertex": 9,
+        "f_star_root": 3.089
+      }
+    ]
+  },
+  "amendments": [
+    {
+      "at": "2026-11-02T13:57:26+05:30",
+      "phase9_runs_accepted": 0,
+      "change": "Phase 9 uses the Phase 8 lattice extended downward by 20 points (rate_k = 40*1.12^(k-21)); each sweep starts at the first lattice point >= 0.4 x the capacity predicted by src/binding_resource.py. Reason: the CPU-heavy Python in-cast has predicted capacity 12-23 req/s, below the Phase 8 start of 40 req/s, so it would be unstable at its first level. Phase 8 is unchanged and remains model-independent.",
+      "also_added_metrics": "Phase 10 adds SLA compliance (goodput / offered rate) and late completion (success fraction minus SLA compliance), computed from the same request records."
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "registered_at": "2026-10-25T15:04:59+0530",
+  "status": "Registered before any run of this set. Runs start only after the five-replicate extension finishes and the host passes the quiet-host gate.",
+  "protocol": "Campaign protocol: 90 s runs, 10 s warm-up, quiet-host gate, contaminated attempts discarded and retried, seeds from run identifiers. Run-path code is frozen until the extension completes.",
+  "phase_4b_interleaved": {
+    "shape": "chain_D4",
+    "loads": {"low": "0.2 x chain capacity", "high": "0.6 x chain capacity"},
+    "configs": ["none 0.00", "batch 0.10", "sync 0.10", "batch 0.25", "sync 0.25", "batch 0.50", "sync 0.50", "batch 1.00", "sync 1.00"],
+    "blocks": 5,
+    "order": "Randomised within each block with a seed derived from load and block number. All nine configurations of a block finish before the next block starts.",
+    "run_id": "p4b-<load>-b<block>-<exporter>-rate<percent>",
+    "analysis": "Within-block paired differences for P99 and P99.9 against the none baseline of the same block. Report median, minimum and maximum across the five blocks, and the number of blocks with a positive difference. No hypothesis tests. Report the time spread within each block."
+  },
+  "phase_5b_exploratory": {
+    "label": "Post hoc: dacshed_retry was specified after the Phase 5 results were analysed. DAC-Shed without retry stays the primary comparison.",
+    "chain_D4": {"controller": "dacshed_retry", "faults": ["slowdown", "errors", "hang"], "levels": "0.2, 0.35, 0.5, 0.65, 0.8 x chain capacity", "replicates": 5},
+    "diamond_D3_W4": {
+      "fault": "slowdown",
+      "controllers": ["static_cb", "naive_retry", "dacshed", "dacshed_retry"],
+      "levels": "0.5 and 0.8 x analytic capacity",
+      "replicates": 3,
+      "analytic_capacity": "min over vertices of pool_size x 1000 / (nu(v) x S_v), where S_v = service mean + max over children of (NET_HOP_MS + S_child), and S_v = service mean for leaves"
+    },
+    "retry_gate": [
+      "attempt index 0 only",
+      "failure is an injected error, not a shed decision and not a timeout",
+      "remaining SLA budget >= 2 x the callee's critical-path floor (sum of service mean + NET_HOP_MS along the longest downstream path)",
+      "local latency gradient < DAC_THETA_HIGH (3.0)"
+    ],
+    "implementation_constraint": "Shed decisions need a status code distinct from injected errors. The change must leave DAC-Shed accounting and its results unchanged.",
+    "analysis": "Same metrics as the Phase 5 summary: goodput within SLA, success fraction, and P99.9 of successful requests. Median across replicates with 1000-resample bootstrap intervals over replicates (fixed seed), shown beside dacshed and naive_retry."
+  },
+  "envoy_calibration": {
+    "shape": "chain_D4",
+    "rate_rps": 30,
+    "payload_bytes": [64, 4096, 65536],
+    "replicates": 5,
+    "comparator": "Python bytes-passthrough sidecar at identical settings, run in the same block",
+    "order": "Envoy and the Python sidecar run back to back in randomised order within each payload-replicate block",
+    "metrics": ["P99", "P99.9", "edge overhead (caller call time minus child hop time)", "proxy CPU share (psutil)", "proxy resident memory", "background cores"],
+    "analysis": "Paired within-block differences. Median and range across blocks for each payload.",
+    "requirement": "Envoy installed with Homebrew only after the campaign finishes. Version recorded in the manifest."
+  },
+  "analysis_only": {
+    "m1_ablation": "Models M0 (analytical_dag_model.predict, unchanged), M_path (c_s^2 / L), and M1 (second-moment order statistic plus waiting variance) on the 60 stable Phase 1 pairs with pool size 8. Validate the order-statistic mean and variance numerically for fan-out 2 to 8 before use. The waiting-variance term is labelled heuristic.",
+    "hop_occupancy": "Phase 2 diamond_D5_W8 at L4 for sync, hybrid and aio. Leaf hop time minus the 10 ms service (executor wait for hybrid, loop delay for aio). Leaf call rate from the hop records checked against 8 x the offered rate. Little's law checked against the 7.5 Erlang and 0.75 Erlang predictions. Leaf vertex id taken from the topology.",
+    "corpus_counts": "Requests from the run summaries. Hop records from the hops.parquet row counts. Hop records are sampled on every 10th request (HOP_SAMPLE_STRIDE = 10)."
+  },
+  "excluded": {
+    "knee_confidence_interval": "Not run. Reverses the earlier decision to report the bracket and its stability without a 95% CI (option 1).",
+    "fine_grid_knee_sweep": "Not run. It would need 63 runs (7 levels x 3 shapes x 3 replicates), about 2 hours."
+  }
+}

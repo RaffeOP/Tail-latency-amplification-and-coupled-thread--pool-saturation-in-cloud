@@ -87,9 +87,11 @@ def hop_status(has_failed: bool, failed_by_fault: bool) -> int:
 
 
 def call_child(caller, request, target: ChildTarget, traceparent: str, max_retries: int,
-               retry_gate: Optional[RetryGate]) -> Optional[CallResult]:
+               retry_gate: Optional[object]) -> Optional[CallResult]:
     for attempt in range(max_retries + 1):
         result = caller.call(child_request(request, target.vertex_id, traceparent))
+        if retry_gate is not None and hasattr(retry_gate, "observe"):
+            retry_gate.observe(result)
         if result.response is not None and result.response.status_code == STATUS_OK:
             return result
         if retry_gate is not None and not retry_gate.allows_retry(
@@ -101,7 +103,7 @@ def call_child(caller, request, target: ChildTarget, traceparent: str, max_retri
 
 class SyncMeshWorker(pb_grpc.MeshWorkerServicer):
     def __init__(self, spec: NodeSpec, targets: List[ChildTarget], fanout_pool: futures.Executor,
-                 tracer: Optional[HopTracer], fault: FaultPlan, retry_gate: Optional[RetryGate]):
+                 tracer: Optional[HopTracer], fault: FaultPlan, retry_gate: Optional[object]):
         self._vertex_id = spec.vertex_id
         self._targets = targets
         self._fanout_pool = fanout_pool
@@ -196,7 +198,7 @@ def serve_sync(spec: NodeSpec) -> None:
         for channel, child in zip(channels, spec.children)
     ]
     tracer = build_tracer(spec.tracing_rate, spec.trace_exporter, spec.trace_path)
-    interceptors, retry_gate = build_overload(spec.controller, spec.min_remaining_ms)
+    interceptors, retry_gate = build_overload(spec.controller, spec.min_remaining_ms, spec.controller_params)
     worker = SyncMeshWorker(spec, targets, fanout_pool, tracer, fault_plan(spec), retry_gate)
     server = grpc.server(handler_pool, options=GRPC_OPTIONS, interceptors=interceptors)
     register_servicer(spec, worker, server)

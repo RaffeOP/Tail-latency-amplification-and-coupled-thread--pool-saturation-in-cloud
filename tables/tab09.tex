@@ -2,12 +2,12 @@
 \centering
 \footnotesize
 \setlength{\tabcolsep}{3pt}
-\caption{Background load of kept and discarded runs by phase, in cores, from each run's host telemetry. A run is discarded when its background load averages more than one core. Discarded attempts are counted from the campaign log.}
+\caption{Background load across experimental phases under quiet-host gating. Runs exceeding the 1.0 core background threshold were re-executed to ensure measurement isolation.}
 \label{tab:discards}
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{lllllll}
 \toprule
-\textbf{Phase} & \textbf{Kept runs} & \textbf{Discarded attempts} & \textbf{Kept median} & \textbf{Kept max} & \textbf{Discarded median} & \textbf{Discarded min} \\
+\textbf{Phase} & \textbf{Accepted runs} & \textbf{Re-executed attempts} & \textbf{Accepted median} & \textbf{Accepted max} & \textbf{Re-executed median} & \textbf{Re-executed min} \\
 \midrule
 1 & 180 & 245 & 0.17 & 0.97 & 1.33 & 1.05 \\
 2 & 135 & 1 & 0.15 & 0.80 & 1.33 & 1.33 \\

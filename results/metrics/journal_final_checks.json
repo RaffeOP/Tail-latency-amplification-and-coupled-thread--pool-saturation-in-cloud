@@ -16,16 +16,6 @@
     "slowdown_dacshed_single_run_hw": 1.11,
     "hang_dacshed_single_run_hw": 1.36
   },
-  "phase5_retry_gate_replay": {
-    "errors_base_goodput_mean_rps": 136.02,
-    "errors_replay_goodput_mean_rps": 147.74,
-    "errors_recovery_pct": 70.9,
-    "extra_invocations_pct": 2.7,
-    "slowdown_retries_permitted": 0,
-    "slowdown_gradient_condition_verified": "gamma_v >= 3.0 and B_rem < 2*floor(v)",
-    "hang_retries_permitted": 0,
-    "hang_gradient_condition_verified": "gamma_v >= 3.0 and B_rem < 2*floor(v)"
-  },
   "sensitivity_gate_phases35": {
     "phase3_admitted_borderline_runs": 9,
     "phase3_serialization_share_range": [
@@ -53,23 +43,8 @@
       "hang": 0.0,
       "errors": 0.0
     },
-    "phase5_all_controller_rankings_preserved": true
-  },
-  "phase4": {
-    "base_p99_ms": 67.487,
-    "base_background_cores": 0.9326,
-    "traced_background_range_cores": [
-      0.1102,
-      0.4057
-    ],
-    "median_delta_p99_ms": 5.440000000000005,
-    "delta_p99_range_ms": [
-      4.320000000000007,
-      10.591999999999999
-    ],
-    "median_delta_p999_ms": 6.624000000000002,
-    "sign_test_p": 0.03125,
-    "within_traced_bg_slope_ms_per_core": 16.906121591210578
+    "phase5_all_controller_rankings_preserved": true,
+    "phase5_max_abs_goodput_shift_req_s": 1.444
   },
   "phase2_leaf_telemetry": {
     "aio": {

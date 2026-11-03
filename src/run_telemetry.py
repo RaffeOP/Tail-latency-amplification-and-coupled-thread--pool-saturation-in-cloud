@@ -63,14 +63,17 @@ class ProcessSampler:
         node_cpu_s = 0.0
         node_rss_bytes = 0
         alive = 0
-        for process in self._processes:
+        # Per-vertex CPU (node processes are listed in vertex order); added for the revision campaign.
+        per_vertex: Dict[str, float] = {}
+        for index, process in enumerate(self._processes):
             try:
                 times = process.cpu_times()
                 node_cpu_s += times.user + times.system
                 node_rss_bytes += process.memory_info().rss
+                per_vertex[f"vertex_cpu_s_{index}"] = times.user + times.system
                 alive += 1
             except psutil.Error:
-                continue
+                per_vertex[f"vertex_cpu_s_{index}"] = float("nan")
         proxy_cpu_s = sum(cpu_seconds(process) for process in self._proxies)
         host = psutil.cpu_times()
         runner = self._runner.cpu_times()
@@ -88,4 +91,5 @@ class ProcessSampler:
             "loadavg_1m": os.getloadavg()[0],
             "mem_percent": float(psutil.virtual_memory().percent),
             "swap_used_bytes": float(psutil.swap_memory().used),
+            **per_vertex,
         }

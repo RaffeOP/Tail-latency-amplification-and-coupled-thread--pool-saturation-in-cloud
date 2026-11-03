@@ -1,0 +1,16 @@
+fault,controller,run_id,status,p50_ms,p99_ms,p99.9_ms,goodput_rps,timeout_frac,root_pool_util
+slowdown,static_cb,ctrl-chain_D4-slowdown-static_cb-L5,ok,236.799,1035.775,1064.959,159.76923076923077,0.0,0.859775839866864
+slowdown,naive_retry,ctrl-chain_D4-slowdown-naive_retry-L5,ok,95.103,1283.071,1324.031,157.0,0.0,0.8582427975609755
+slowdown,dagor,ctrl-chain_D4-slowdown-dagor-L5,ok,48.287,728.575,755.711,132.15384615384616,0.0,0.8419404211212516
+slowdown,breakwater,ctrl-chain_D4-slowdown-breakwater-L5,ok,35.711,103.935,120.767,118.46153846153847,0.0,0.8526848811514574
+slowdown,dacshed_retry,ctrl-chain_D4-slowdown-dacshed_retry-L5,ok,37.983,236.287,253.695,120.6923076923077,0.0,0.7468083321153847
+errors,static_cb,ctrl-chain_D4-errors-static_cb-L5,ok,37.151,67.135,76.863,140.3846153846154,0.0,0.6827197072281166
+errors,naive_retry,ctrl-chain_D4-errors-naive_retry-L5,ok,41.919,137.983,159.615,151.69230769230768,0.0,0.7537081297591298
+errors,dagor,ctrl-chain_D4-errors-dagor-L5,ok,37.631,68.223,88.191,136.07692307692307,0.0,0.6857466633634224
+errors,breakwater,ctrl-chain_D4-errors-breakwater-L5,ok,36.415,64.223,78.847,132.92307692307693,0.0,0.6592197044270833
+errors,dacshed_retry,ctrl-chain_D4-errors-dacshed_retry-L5,ok,40.223,97.535,114.943,151.46153846153845,0.0,0.7330879249809595
+hang,static_cb,ctrl-chain_D4-hang-static_cb-L5,ok,4489.215,5156.863,5173.247,154.6153846153846,0.0,1.2173724038461537
+hang,naive_retry,ctrl-chain_D4-hang-naive_retry-L5,failed,,,,,,
+hang,dagor,ctrl-chain_D4-hang-dagor-L5,failed,,,,,,
+hang,breakwater,ctrl-chain_D4-hang-breakwater-L5,failed,,,,,,
+hang,dacshed_retry,ctrl-chain_D4-hang-dacshed_retry-L5,ok,34.783,1196.031,1240.063,69.61538461538461,0.0,1.3205003365384615

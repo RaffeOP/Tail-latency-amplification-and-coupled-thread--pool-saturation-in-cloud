@@ -25,6 +25,7 @@ from mesh_config import (
     FAULT_NONE,
     FAULT_SLOW_FACTOR,
     NET_HOP_MS,
+    RUNTIME_GO_SYNC,
     RUNTIME_PROXY,
     SHUTDOWN_GRACE_S,
     ChildRef,
@@ -46,6 +47,7 @@ NS_PER_S = 1_000_000_000
 ROOT_VERTEX = 0
 TRACE_DIR_NAME = "spans"
 NODE_SCRIPT = Path(__file__).resolve().parent / "node_server.py"
+GO_VERTEX_BINARY = Path(__file__).resolve().parent.parent / "go_vertex" / "govertex"
 STATUS_OK = "ok"
 STATUS_ABORTED = "aborted_deadline"
 STATUS_FAILED = "failed"
@@ -118,6 +120,7 @@ def vertex_node_spec(run: RunSpec, graph: nx.DiGraph, vertex: int, layout: Layou
         controller=run.controller,
         min_remaining_ms=layout.floors[vertex],
         max_retries=run.max_retries,
+        controller_params=dict(run.extra),
     )
 
 
@@ -162,6 +165,12 @@ def wait_for_ports(ports: List[int], timeout_s: float) -> bool:
     return not pending
 
 
+def node_command(spec: NodeSpec, spec_path: Path) -> List[str]:
+    if spec.runtime == RUNTIME_GO_SYNC:
+        return [str(GO_VERTEX_BINARY), str(spec_path)]
+    return [sys.executable, str(NODE_SCRIPT), str(spec_path)]
+
+
 def spawn_nodes(specs: List[NodeSpec], work_dir: Path) -> List[subprocess.Popen]:
     processes = []
     for spec in specs:
@@ -170,7 +179,7 @@ def spawn_nodes(specs: List[NodeSpec], work_dir: Path) -> List[subprocess.Popen]
         with (work_dir / f"node_{spec.vertex_id}_{spec.runtime}_{spec.port}.log").open("w") as log:
             processes.append(
                 subprocess.Popen(
-                    [sys.executable, str(NODE_SCRIPT), str(spec_path)],
+                    node_command(spec, spec_path),
                     stdout=log,
                     stderr=subprocess.STDOUT,
                 )

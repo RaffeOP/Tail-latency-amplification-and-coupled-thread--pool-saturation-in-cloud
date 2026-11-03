@@ -10,7 +10,7 @@ import threading
 import time
 from collections import deque
 from dataclasses import dataclass
-from typing import Deque
+from typing import Deque, Optional
 
 NS_PER_MS = 1_000_000
 DEFAULT_MAX_RETRIES = 3
@@ -94,6 +94,16 @@ class EnvoyStyleCircuitBreaker(OverloadController):
                 self._consecutive_errors = 0
 
 
+@dataclass(frozen=True)
+class DacTuning:
+    """Controller constants; the defaults are the campaign values. use_limit=False gives deadline-only."""
+
+    beta: float = DAC_BETA_DECREASE
+    theta_high: float = DAC_THETA_HIGH
+    min_limit: Optional[int] = None
+    use_limit: bool = True
+
+
 class DacShedController(OverloadController):
     """Deadline-budget shedding plus a Vegas-style concurrency limit driven by a latency gradient.
 
@@ -105,9 +115,13 @@ class DacShedController(OverloadController):
     """
 
     def __init__(self, min_limit: int = DAC_MIN_LIMIT, max_limit: int = DAC_MAX_LIMIT,
-                 initial_limit: int = DAC_INITIAL_LIMIT):
-        self._min_limit = min_limit
+                 initial_limit: int = DAC_INITIAL_LIMIT, tuning: "DacTuning" = None):
+        tuning = tuning or DacTuning()
+        self._min_limit = tuning.min_limit if tuning.min_limit is not None else min_limit
         self._max_limit = max_limit
+        self._beta = tuning.beta
+        self._theta_high = tuning.theta_high
+        self._use_limit = tuning.use_limit
         self._limit = float(initial_limit)
         self._lock = threading.Lock()
         self._in_flight = 0
@@ -133,7 +147,7 @@ class DacShedController(OverloadController):
                 remaining_ms = (deadline_ns - time.time_ns()) / NS_PER_MS
                 if remaining_ms < min_remaining_ms:
                     return Admission(False, "DEADLINE_BUDGET")
-            if self._in_flight >= int(self._limit):
+            if self._use_limit and self._in_flight >= int(self._limit):
                 return Admission(False, "CONCURRENCY_LIMIT")
             self._in_flight += 1
             return ADMITTED
@@ -151,8 +165,8 @@ class DacShedController(OverloadController):
             self._base_windows.append(window_mean)
             gradient = window_mean / min(self._base_windows)
             self._gradient = gradient
-            if gradient > DAC_THETA_HIGH:
-                self._limit = max(self._min_limit, self._limit * DAC_BETA_DECREASE)
+            if gradient > self._theta_high:
+                self._limit = max(self._min_limit, self._limit * self._beta)
             elif gradient < DAC_THETA_LOW and self._in_flight >= DAC_UTILIZATION_FLOOR * self._limit:
                 self._limit = min(self._max_limit, self._limit + DAC_ALPHA_INCREASE)
         self._window_latencies = []

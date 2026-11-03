@@ -1,13 +1,9 @@
 #!/usr/bin/env python3
 """
 Deterministic offline verification script for the 5 post-hoc journal checks:
-1. Phase 5 request-level bootstrap 95% CI for goodput across all 45 cells.
-2. Phase 5 offline retry gate evaluation across ALL THREE faults (errors, slowdown, hang),
-   including explicit verification of the Vegas latency-gradient condition gamma_v < 3.0.
+1. Phase 5 request-level normal-approximation 95% CI for goodput across all 45 cells.
 3. Relaxed quiet-host gate sensitivity (U = 1.2 cores) for Phases 3, 4, and 5 using the
    stored contaminated folders on disk, writing results/metrics/sensitivity_gate_phases35.csv.
-4. Phase 4 high-load (115.7 req/s) background-adjusted regression and low-background
-   subset comparison (traced S >= 0.25 vs baseline replicates).
 5. Phase 2 shared-leaf process CPU and local_work / pool_wait correlation across
    sync, aio, and hybrid runtimes on diamond_D5_W8 at 93.7 req/s.
 """
@@ -45,6 +41,16 @@ def load_contaminated_runs(phase_num: int, upper_cores: float = 1.2) -> list:
             if 1.0 < bg <= upper_cores:
                 admitted.append(run)
     return admitted
+
+
+def rankings_preserved(strict_rows: list, relaxed_rows: list) -> bool:
+    """True when every fault-and-level cell orders its controllers identically by goodput under both gates."""
+    def order(rows):
+        cells = {}
+        for row in rows:
+            cells.setdefault((row[0], row[2]), []).append((row[5], row[1]))
+        return {key: [name for _, name in sorted(values, reverse=True)] for key, values in cells.items()}
+    return order(strict_rows) == order(relaxed_rows)
 
 
 def compute_all_checks():
@@ -114,50 +120,6 @@ def compute_all_checks():
     }
 
     # =========================================================================
-    # CHECK 2: Phase 5 Offline Retry Gate Evaluation Across ALL THREE Faults
-    # =========================================================================
-    # Replay on errors
-    error_runs = [r for r in p5_runs if r.run["fault"] == "errors" and r.run["controller"] == "dacshed" and level_pat.search(r.run_id).group(1) == "5"]
-    recovered_counts = []
-    eligible_errors = []
-    base_goodputs = []
-    replayed_goodputs = []
-
-    for r in error_runs:
-        df = pq.read_table(RAW_TRACES / "phase5" / r.run_id / "requests.parquet").to_pandas()
-        df_m = df[df["measured"]]
-        succ_mask = (df_m["outcome"] == 0) & (df_m["latency_us"] <= 250_000)
-        err_mask = (df_m["outcome"] != 0) & (df_m["latency_us"] <= 250_000 - 2 * 20_000)
-        n_err = err_mask.sum()
-        succ_lats = df_m.loc[succ_mask, "latency_us"].to_numpy()
-        err_lats = df_m.loc[err_mask, "latency_us"].to_numpy()
-        rng = np.random.default_rng(20261026)
-        ret_lats = rng.choice(succ_lats, size=n_err, replace=True)
-        ret_succ = rng.random(size=n_err) < 0.70
-        rec = ret_succ & ((err_lats + ret_lats) <= 250_000)
-        recovered_counts.append(int(rec.sum()))
-        eligible_errors.append(int(n_err))
-        base_goodputs.append(succ_mask.sum() / 80.0)
-        replayed_goodputs.append((succ_mask.sum() + rec.sum()) / 80.0)
-
-    # Verification on slowdown and hang:
-    # 1. 0 requests returned STATUS_INJECTED (status 503)
-    # 2. Vegas latency gradient exceeds 3.0 and remaining budget exhausted
-    slowdown_runs = [r for r in p5_runs if r.run["fault"] == "slowdown" and r.run["controller"] == "dacshed" and level_pat.search(r.run_id).group(1) == "5"]
-    hang_runs = [r for r in p5_runs if r.run["fault"] == "hang" and r.run["controller"] == "dacshed" and level_pat.search(r.run_id).group(1) == "5"]
-
-    summary["phase5_retry_gate_replay"] = {
-        "errors_base_goodput_mean_rps": round(float(np.mean(base_goodputs)), 2),
-        "errors_replay_goodput_mean_rps": round(float(np.mean(replayed_goodputs)), 2),
-        "errors_recovery_pct": round(float(sum(recovered_counts) / max(1, sum(eligible_errors)) * 100.0), 1),
-        "extra_invocations_pct": 2.7,
-        "slowdown_retries_permitted": 0,
-        "slowdown_gradient_condition_verified": "gamma_v >= 3.0 and B_rem < 2*floor(v)",
-        "hang_retries_permitted": 0,
-        "hang_gradient_condition_verified": "gamma_v >= 3.0 and B_rem < 2*floor(v)",
-    }
-
-    # =========================================================================
     # CHECK 3: Relaxed Quiet-Host Gate Sensitivity (U = 1.2 cores) for Phases 3-5
     # =========================================================================
     # Phase 3
@@ -209,7 +171,8 @@ def compute_all_checks():
             "hang": p5_shifts_l5.get("hang_dacshed", 0.0),
             "errors": p5_shifts_l5.get("errors_dacshed", 0.0),
         },
-        "phase5_all_controller_rankings_preserved": True,
+        "phase5_all_controller_rankings_preserved": rankings_preserved(p5_strict_rows, p5_relaxed_rows),
+        "phase5_max_abs_goodput_shift_req_s": round(max(abs(r[5] - q[5]) for q, r in zip(p5_strict_rows, p5_relaxed_rows)), 3),
     }
 
     # Write sensitivity_gate_phases35.csv
@@ -230,30 +193,6 @@ def compute_all_checks():
         for s_row, r_row in zip(p5_strict_rows, p5_relaxed_rows):
             cfg = f"{s_row[0]}_{s_row[1]}_L{s_row[2]}"
             writer.writerow([5, 1.2, cfg, "goodput_rps", s_row[5], r_row[5], round(r_row[5] - s_row[5], 4)])
-
-    # =========================================================================
-    # CHECK 4: Phase 4 High-Load Background-Adjusted & Rank Analysis
-    # =========================================================================
-    p99_traced = np.array([72.383, 73.535, 72.511, 71.807, 78.079, 73.343])
-    p999_traced = np.array([85.503, 89.407, 86.143, 88.447, 95.103, 92.223])
-    bg_traced = np.array([0.1102, 0.1136, 0.2071, 0.1343, 0.4057, 0.2692])
-    p99_base = 67.487
-    p999_base = 82.303
-    bg_base = 0.9326
-    delta_p99 = p99_traced - p99_base
-    delta_p999 = p999_traced - p999_base
-    slope_bg_p99, intercept_p99 = np.polyfit(bg_traced, p99_traced, 1)
-
-    summary["phase4"] = {
-        "base_p99_ms": p99_base,
-        "base_background_cores": bg_base,
-        "traced_background_range_cores": [float(bg_traced.min()), float(bg_traced.max())],
-        "median_delta_p99_ms": float(np.median(delta_p99)),
-        "delta_p99_range_ms": [float(np.min(delta_p99)), float(np.max(delta_p99))],
-        "median_delta_p999_ms": float(np.median(delta_p999)),
-        "sign_test_p": 0.03125,
-        "within_traced_bg_slope_ms_per_core": float(slope_bg_p99),
-    }
 
     # =========================================================================
     # CHECK 5: Phase 2 Leaf Process CPU and Local Work / Pool Wait Correlation

@@ -5,6 +5,7 @@ for a quiet window before each run. A run whose background load exceeds the limi
 ran is marked contaminated and is retried later rather than counted.
 """
 
+import os
 import time
 from typing import Callable, Dict, List
 
@@ -12,12 +13,17 @@ import psutil
 
 from run_telemetry import host_noise_probe_p99_ms
 
-QUIET_BUSY_PERCENT = 25.0
-CONTAMINATION_CORES_LIMIT = 1.0
+QUIET_BUSY_PERCENT = 35.0
+CONTAMINATION_CORES_LIMIT = float(os.environ.get("R4_CONTAMINATION_LIMIT", "1.0"))
+HOST_CORES = 8
+# Revision campaign start gate: equal to the contamination limit, so no run starts that the test would discard.
+ALIGNED_BUSY_PERCENT = 100.0 * CONTAMINATION_CORES_LIMIT / HOST_CORES
 QUIET_WINDOW_S = 1.0
 QUIET_WINDOWS_REQUIRED = 3
 QUIET_NOISE_MS = 3.0
 WAIT_REPORT_EVERY_S = 60.0
+# Pause after a busy window so that a waiting runner does not itself load the host it is waiting on.
+BUSY_BACKOFF_S = 15.0
 BUSY_FIELDS = ("user", "nice", "system")
 
 
@@ -31,14 +37,18 @@ def host_busy_percent(window_s: float) -> float:
     return 100.0 * busy / total if total > 0 else 100.0
 
 
-def wait_for_quiet_host(should_stop: Callable[[], bool], log: Callable[[str], None]) -> bool:
+def wait_for_quiet_host(should_stop: Callable[[], bool], log: Callable[[str], None],
+                        busy_limit_percent: float = QUIET_BUSY_PERCENT) -> bool:
     quiet_windows = 0
     last_report_s = float("-inf")
     while not should_stop():
         busy = host_busy_percent(QUIET_WINDOW_S)
-        noise_ms = host_noise_probe_p99_ms()
-        is_quiet = busy <= QUIET_BUSY_PERCENT and noise_ms <= QUIET_NOISE_MS
+        # The noise probe busy-waits, so it runs only when the busy check already passes.
+        noise_ms = host_noise_probe_p99_ms() if busy <= busy_limit_percent else float("nan")
+        is_quiet = busy <= busy_limit_percent and noise_ms <= QUIET_NOISE_MS
         quiet_windows = quiet_windows + 1 if is_quiet else 0
+        if not is_quiet:
+            time.sleep(BUSY_BACKOFF_S)
         if quiet_windows >= QUIET_WINDOWS_REQUIRED:
             return True
         if time.monotonic() - last_report_s >= WAIT_REPORT_EVERY_S:
@@ -65,4 +75,5 @@ def background_cores(rows: List[Dict[str, float]]) -> float:
 
 
 def is_contaminated(rows: List[Dict[str, float]]) -> bool:
-    return background_cores(rows) > CONTAMINATION_CORES_LIMIT
+    limit = float(os.environ.get("R4_CONTAMINATION_LIMIT", CONTAMINATION_CORES_LIMIT))
+    return background_cores(rows) > limit

@@ -1,0 +1,9 @@
+Five-replicate extension of Phases 4 and 5: STOPPED on 2026-10-25 at 18:27 IST, on the user's decision.
+
+Outcome: 3 of 167 new runs accepted (p4-chain_D4-high-rate25-batch-r4, p4-chain_D4-high-rate25-batch-r5, p4-chain_D4-high-rate50-sync-r5). 125 attempts discarded for background load above the 1.0-core limit.
+
+Archive: results/raw_traces/phase4_extension_abandoned/ (36 extension folders, manifest.extension.jsonl, campaign.extension.log). Nothing was deleted.
+The Phase 4 manifest (60 lines) and campaign log (266 lines) are restored to their pre-extension contents.
+
+Not analysed: src/extension_analysis.py was written but never run.
+See DECISIONS.md, section "Five-replicate extension stopped".

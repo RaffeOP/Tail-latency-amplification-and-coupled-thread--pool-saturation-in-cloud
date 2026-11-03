@@ -1,0 +1,22 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Model agreement on the 60 stable Phase~1 shape-level pairs. Family columns give the median ratio of measured to predicted values (below one means over-prediction). MdAPE is the median absolute percentage error of the ratio, and the last column is the share of pairs within a factor of 1.25. $r_s$ is the Spearman rank correlation between measured and predicted values. The LQN-style solution gives means only. M2 was formulated after these data were analysed and is evaluated in-sample across the 60 stable pairs.}
+\label{tab:model_comparison}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}llrrrrrrrr@{}}
+\toprule
+Metric & Model & Chain & SG & Diamond & DeathStar & All & MdAPE (\%) & Within 1.25 (\%) & $r_s$ \\
+\midrule
+Mean & M0 (max of means) & 0.98 & 1.27 & 1.37 & 1.22 & 1.23 & 24.0 & 53 & 0.88 \\
+Mean & LQN-style (Erlang-C layers) & 0.98 & 1.27 & 1.37 & 1.22 & 1.21 & 24.0 & 53 & 0.88 \\
+Mean & M2 (moment propagation) & 0.99 & 0.98 & 1.02 & 0.98 & 0.99 & 4.0 & 90 & 0.95 \\
+Mean & DES of model assumptions & 0.99 & 0.96 & 0.99 & 0.98 & 0.98 & 3.5 & 97 & 0.98 \\
+\midrule
+P99.9 & M0 (max of means) & 0.48 & 0.69 & 0.65 & 0.59 & 0.62 & 38.0 & 8 & 0.81 \\
+P99.9 & M2 (moment propagation) & 0.91 & 1.07 & 1.18 & 1.03 & 1.02 & 9.6 & 80 & 0.83 \\
+P99.9 & DES of model assumptions & 0.93 & 0.89 & 0.94 & 0.91 & 0.91 & 10.1 & 83 & 0.93 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}

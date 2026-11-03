@@ -1,32 +1,48 @@
-\documentclass[pdflatex,sn-mathphys]{sn-jnl}
+\documentclass{ws-ijwmip}
 
-\usepackage[T1]{fontenc}
+\def\draftnote{}
 \usepackage{graphicx}
 \usepackage{mathtools}
-\usepackage{amssymb}
 \usepackage{booktabs}
 \usepackage{multirow}
 \usepackage{microtype}
 \usepackage{xcolor}
+\usepackage{array}
+\usepackage[colorlinks=true, linkcolor=blue, citecolor=blue, urlcolor=blue, pdftitle={Tail-latency amplification and coupled thread-pool saturation in cloud microservice call graphs}, pdfauthor={Devarsh Patel}, pdfkeywords={Microservices, Service meshes, Tail latency, Queueing theory, Overload control, Cloud computing}]{hyperref}
 
-\graphicspath{{./figures/}{figures/}{../results/figures/}{./}}
-\jyear{2026}
-\raggedbottom
+\graphicspath{{../results/figures/}{./}{figures/}}
 
 \begin{document}
 
-\title[Tail-latency amplification and coupled thread-pool saturation]{Tail-latency amplification and coupled thread-pool saturation in cloud microservice call graphs, with deadline-aware overload control}
+\markboth{D. Patel \& S. Ranjithkumar}{Tail-Latency Amplification in Cloud Microservice Call Graphs}
 
-\author[1]{\fnm{Devarsh} \sur{Patel}}\email{devarsh.patel2024@vitstudent.ac.in}
-\author*[1]{\fnm{Ranjithkumar} \sur{S}}\email{ranjithkumar.s@vit.ac.in}
+\catchline{}{}{}{}{}
 
-\affil[1]{\orgdiv{School of Computer Science and Engineering (SCOPE)}, \orgname{Vellore Institute of Technology (VIT)}, \orgaddress{\city{Vellore}, \state{Tamil Nadu}, \country{India}}}
+\title{Tail-Latency Amplification and Coupled Thread-Pool Saturation in Cloud Microservice Call Graphs, with Deadline-Aware Overload Control}
 
-\abstract{Microservice requests fan out across the dependency graphs, and each direct upstream call holds the worker thread until its downstream calls return, all things considered; along chains, the saturation horizon fell from 234--312 to 57--77 requests per second as depth grew from two to eight; while the root pool reached use 0.75 to 0.79 with the host about 10\% busy, broadly speaking. One coupled $G/G/m$ holding-time model for bounded call graphs is stated and gauge it on one further process-per-vertex gRPC testbed with blocking, asynchronous and hybrid runtimes, open-loop Poisson load, and coordinated-omission-corrected latency, and across 540 completed runs in five phases, P99.9 latency at this highest stable load was 2.8 to 8.1 times the critical-path median sum for 17 of 18 call-graph shapes, and 20.5 times for any width-eight in-cast, in real-world scenarios. Asynchronous and hybrid chains of depth eight did not soak up to 191 requests per second; truly, the model over-predicted stable-load P99.9 by about 1.6 times at the median, and the chain error traces to the root's fixed shape parameter, at least in axiom, broadly speaking. Two added diagnostics did not remove the fan-out difference; and thus, under the capacity faults at high load, any deadline-budget controller (DAC-Shed) kept the P99.9 of successful requests below 260\,ms, where the static circuit breaker and naive retries got 2.7\,s or more; and thus, what naive retries delivered was more goodput, under the brief departures, and one second offline replay of the further budget-gated person retry recovered most of that goodput, in many respects. Near saturation, distributed tracing with sampling rates of 0.25 or higher raised median P99 by 4.3 to 10.6 ms across all six arrangements (pooled bootstrap median +5.5 ms, exact sign test $p = 0.03125$), representing any conservative lower bound given higher baseline background load; relaxing the quiet-host gate to 1.2 cores across this stored contaminated runs leaves all 18 Phase 1 saturation brackets and all Phase 3--5 controller rankings unchanged.}
+\author{DEVARSH PATEL}
+\address{School of Computer Science and Engineering (SCOPE), Vellore Institute of Technology (VIT)\\
+Vellore, Tamil Nadu, 632014, India\\
+\email{devarsh.patel2024@vitstudent.ac.in}}
 
-\keywords{Microservices, Service meshes, Tail latency, Queueing theory, Overload control, Cloud computing}
+\author{RANJITHKUMAR S\footnote{Corresponding author.}}
+\address{School of Computer Science and Engineering (SCOPE), Vellore Institute of Technology (VIT)\\
+Vellore, Tamil Nadu, 632014, India\\
+\email{ranjithkumar.s@vit.ac.in}}
 
 \maketitle
+
+\begin{history}
+\received{(Day Month Year)}
+\revised{(Day Month Year)}
+\accepted{(Day Month Year)}
+\end{history}
+
+\begin{abstract}
+In microservice call graphs, synchronous communication forces upstream worker threads to block until downstream dependencies return, creating coupled holding-time queues vulnerable to tail-latency amplification and premature saturation. This study investigates these dynamics by formulating an analytical $G/G/m$ holding-time queueing model and validating it on a process-per-vertex Google Remote Procedure Call (gRPC) testbed across synchronous, asynchronous, and hybrid runtimes under open-loop Poisson arrivals with coordinated-omission correction. Across 540 physical runs spanning five phases and 18 topologies, empirical P99.9 latency reached 2.8 to 8.1 times the critical-path median sum for 17 topologies, and 20.5 times for a width-eight in-cast. Synchronous chains saturated at only 9.2\% to 10.3\% host Central Processing Unit (CPU) utilization as thread-pool exhaustion preceded processor limits; saturation horizons contracted with depth from 312 to 77\,req/s. In contrast, asynchronous and hybrid chains exhibited no saturation within evaluated arrival rates. While uncoupled holding-time models over-predict tail latency with a median absolute percentage error (MdAPE) of 38.0\%, propagating waiting-time variance and Clark moments (M2) reduces error to 9.6\%, matching discrete-event simulation (DES) (10.1\%). Under injected capacity faults, our Deadline-Aware Capacity Shedding (DAC-Shed) controller eliminated late completions ($<1\%$) while keeping P99.9 latency below 260\,ms, whereas static circuit breaking, naive retries, and baselines (DAGOR, Breakwater) permitted 20\% to 82\% late completions and latency spikes exceeding 2.7\,s. Tracing overhead added 4.3 to 10.6\,ms near saturation, and sensitivity analysis confirmed that saturation brackets and controller rankings remain strictly stable up to 1.2 cores of background load.
+\end{abstract}
+
+\keywords{Microservices; Service meshes; Tail latency; Queueing theory; Overload control; Cloud computing.}
 
 \input{sections/01_introduction}
 \input{sections/02_related_work}
@@ -42,15 +58,17 @@
 \section*{Declarations}
 
 \begin{itemize}
-\item \textbf{Funding.} In precise terms, the authors received no particular grant from any funding agency in the public, commercial, or not-for-profit sectors for this current inquiry, to any second respected degree, all things considered.
-\item \textbf{Competing interests.} No competing interests are, in effect, declared by the authors.
-\item \textbf{Ethics approval and consent to participate.} Not applicable. From this viewpoint, within this framework, no human participants, human data, or animals are remarkably spanned by the put forward inquiry, to one major degree, in actual application.
+\item \textbf{Funding.} The authors received no specific grant from any funding agency in the public, commercial, or not-for-profit sectors for this work.
+\item \textbf{Competing interests.} The authors declare no competing interests.
+\item \textbf{Ethics approval.} Not applicable. The study involves no human participants, human data, or animals.
+\item \textbf{Consent to participate.} Not applicable.
 \item \textbf{Consent for publication.} Not applicable.
-\item \textbf{Data availability.} To explain, the complete dataset yielded and gauged during this current study, spanning all 540 completed run directories ($4.81 \times 10^6$ request records, $4.80 \times 10^6$ sampled hop records, and $0.5\text{ s}$ per-process and host CPU telemetry logs) together with the 200 retained contaminated run directories and campaign logs, is archived in the study repository at \url{https://github.com/RaffeOP/Tail-latency-amplification-and-coupled-thread--pool-saturation-in-cloud} and available from the corresponding author upon reasonable request, on the whole.
-\item \textbf{Code availability.} Beyond this, the version-controlled benchmark harness (\texttt{src/}), coupled holding-time model and diagnostics (\texttt{src/analytical\_dag\_model.py}, \texttt{src/model\_m1\_diagnostic.py}), overload controllers (\texttt{src/overload\_controller.py}, \texttt{src/node\_retry.py}), statistical examination and sensitivity scripts (\texttt{src/analysis\_phase1.py}, \texttt{src/analysis\_phases35.py}, \texttt{scripts/}), and deterministic build pipeline (\texttt{paper/compile\_paper.sh}) are archived in the study repository at \url{https://github.com/RaffeOP/Tail-latency-amplification-and-coupled-thread--pool-saturation-in-cloud} and available from the corresponding author upon request, at least in practice.
-\item \textbf{Author contributions.} Devarsh Patel and Ranjithkumar S theorized the study, so both authors read and permitted the final manuscript, at least empirically; truly, Ranjithkumar S supervised the research, contributed to the experimental approach and analytical validation, and reviewed and revised the manuscript, in real-world scenarios; more correctly, also, under all all all the conditions, the coupled holding-time model was framed by devarsh Patel, realized the benchmark testbed and the DAC-Shed controller, ran the measurement campaign, and statistically inspected, in the primary, in the main.
+\item \textbf{Availability of data and materials.} The complete dataset generated and analyzed during the current study---comprising all 540 completed run directories ($4.81 \times 10^6$ request records, $4.80 \times 10^6$ sampled hop records, and $0.5\text{ s}$ per-process and host CPU telemetry logs) together with the 200 retained contaminated run directories and campaign logs---is archived and openly accessible in the study repository at \url{https://github.com/RaffeOP/Tail_Latency_Amplification_in_Cloud_Microservice_Call_Graphs} (with permanent Zenodo DOI deposit upon publication).
+\item \textbf{Code availability.} The version-controlled benchmark harness (\texttt{src/}), coupled holding-time model and diagnostics (\texttt{src/analytical\_dag\_model.py}, \texttt{src/model\_m1\_diagnostic.py}), overload controllers (\texttt{src/overload\_controller.py}, \texttt{src/node\_retry.py}), statistical analysis and sensitivity scripts (\texttt{src/analysis\_phase1.py}, \texttt{src/analysis\_phases35.py}, \texttt{scripts/}), and deterministic build pipeline (\texttt{paper/compile\_paper.sh}) are archived in the study repository at \url{https://github.com/RaffeOP/Tail_Latency_Amplification_in_Cloud_Microservice_Call_Graphs} under the MIT License.
+\item \textbf{Authors' contributions.} Devarsh Patel and Ranjithkumar S conceptualized the study. Devarsh Patel formulated the coupled holding-time model, implemented the benchmark testbed and the DAC-Shed controller, executed the measurement campaign, and performed the statistical analyses. Ranjithkumar S supervised the research, contributed to the experimental methodology and analytical validation, and reviewed and revised the manuscript. Both authors read and approved the final manuscript.
 \end{itemize}
 
-\bibliography{references}
+\bibliographystyle{ws-ijwmip}
+\bibliography{../literature/peer_reviewed_papers}
 
 \end{document}

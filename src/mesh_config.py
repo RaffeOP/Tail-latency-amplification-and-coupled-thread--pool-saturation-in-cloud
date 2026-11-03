@@ -9,7 +9,8 @@ RUNTIME_SYNC = "sync"
 RUNTIME_AIO = "aio"
 RUNTIME_HYBRID = "hybrid"
 RUNTIME_PROXY = "proxy"
-RUNTIME_MODELS = (RUNTIME_SYNC, RUNTIME_AIO, RUNTIME_HYBRID)
+RUNTIME_GO_SYNC = "go_sync"
+RUNTIME_MODELS = (RUNTIME_SYNC, RUNTIME_AIO, RUNTIME_HYBRID, RUNTIME_GO_SYNC)
 
 FAULT_NONE = "none"
 FAULT_SLOWDOWN = "slowdown"
@@ -25,8 +26,14 @@ CONTROLLER_NAIVE_RETRY = "naive_retry"
 CONTROLLER_STATIC_CB = "static_cb"
 CONTROLLER_DACSHED = "dacshed"
 CONTROLLER_DACSHED_RETRY = "dacshed_retry"
+CONTROLLER_RETRY_BUDGET = "retry_budget"
+CONTROLLER_DAGOR = "dagor"
+CONTROLLER_DEADLINE_ONLY = "deadline_only"
+CONTROLLER_GRADIENT_ONLY = "gradient_only"
+CONTROLLER_BREAKWATER = "breakwater"
 CONTROLLERS = (
     CONTROLLER_NONE, CONTROLLER_NAIVE_RETRY, CONTROLLER_STATIC_CB, CONTROLLER_DACSHED, CONTROLLER_DACSHED_RETRY,
+    CONTROLLER_RETRY_BUDGET, CONTROLLER_DAGOR, CONTROLLER_DEADLINE_ONLY, CONTROLLER_GRADIENT_ONLY, CONTROLLER_BREAKWATER,
 )
 NAIVE_RETRY_ATTEMPTS = 2
 
@@ -78,6 +85,7 @@ class NodeSpec:
     controller: str = CONTROLLER_NONE
     min_remaining_ms: float = 0.0
     max_retries: int = 0
+    controller_params: Dict[str, float] = field(default_factory=dict)
 
     def write_json(self, path: Path) -> None:
         path.write_text(json.dumps(asdict(self), indent=2))

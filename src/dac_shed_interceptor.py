@@ -8,6 +8,7 @@ from overload_controller import OverloadController
 
 STATUS_OK = 200
 STATUS_FAILED = 500
+NS_PER_MS = 1_000_000
 
 
 class OverloadInterceptor(grpc.ServerInterceptor):
@@ -30,7 +31,11 @@ class OverloadInterceptor(grpc.ServerInterceptor):
         min_remaining_ms = self._min_remaining_ms
 
         def guarded(request, context):
-            decision = controller.admit(request.absolute_deadline_ns, min_remaining_ms)
+            if hasattr(controller, "admit_request"):
+                queueing_ms = max(0, time.time_ns() - request.ingress_arrival_ns) / NS_PER_MS
+                decision = controller.admit_request(request.request_id, queueing_ms)
+            else:
+                decision = controller.admit(request.absolute_deadline_ns, min_remaining_ms)
             if not decision.admitted:
                 context.abort(grpc.StatusCode.RESOURCE_EXHAUSTED, decision.reason)
             started_s = time.monotonic()

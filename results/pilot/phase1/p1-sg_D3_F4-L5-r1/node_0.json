@@ -1,0 +1,28 @@
+{
+  "vertex_id": 0,
+  "port": 31192,
+  "children": [
+    {
+      "vertex_id": 1,
+      "port": 31193
+    },
+    {
+      "vertex_id": 2,
+      "port": 31194
+    },
+    {
+      "vertex_id": 3,
+      "port": 31195
+    },
+    {
+      "vertex_id": 4,
+      "port": 31196
+    }
+  ],
+  "runtime": "sync",
+  "pool_size": 8,
+  "service_mean_ms": 10.0,
+  "service_sigma": 0.5,
+  "cpu_burn_fraction": 0.1,
+  "seed": 1160225598
+}

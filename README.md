@@ -1,160 +1,144 @@
-# Tail-Latency Amplification and Coupled Thread-Pool Saturation in Cloud Microservice Call Graphs, with Deadline-Aware Overload Control
-### Official Artifact & Replication Package for Springer Nature Journal Submission
+# Replication Package: Tail-Latency Amplification & Coupled Thread-Pool Saturation in Cloud Microservice Call Graphs
 
-[![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/)
-[![Tests](https://img.shields.io/badge/tests-93%20passed-brightgreen.svg)]()
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Manuscript: Springer Nature](https://img.shields.io/badge/manuscript-Springer%20Nature%20Q1-blue.svg)](paper/main.pdf)
-[![GitHub](https://img.shields.io/badge/GitHub-Repository-181717?logo=github)](https://github.com/RaffeOP/Tail-latency-amplification-and-coupled-thread--pool-saturation-in-cloud)
+Official artifact and replication repository for the research manuscript:
+> **"Tail-Latency Amplification and Coupled Thread-Pool Saturation in Cloud Microservice Call Graphs, with Deadline-Aware Overload Control"**  
+> *International Journal of Wavelets, Multiresolution and Information Processing (IJWMIP)*, World Scientific Publishing Company.
 
-This repository contains the complete experimental testbed, analytical queueing models, measurement datasets (540 accepted campaign runs + 200 retained sensitivity runs), offline verification scripts, and LaTeX manuscript source for the study:
-
-> **Tail-latency amplification and coupled thread-pool saturation in cloud microservice call graphs, with deadline-aware overload control**  
-> **Authors:**  
-> - **Devarsh Patel** (Contributing Author) — [devarsh.patel2024@vitstudent.ac.in](mailto:devarsh.patel2024@vitstudent.ac.in)  
-> - **Ranjithkumar S** (Corresponding Author) — [ranjithkumar.s@vit.ac.in](mailto:ranjithkumar.s@vit.ac.in)  
-> *School of Computer Science and Engineering (SCOPE), Vellore Institute of Technology (VIT), Vellore, Tamil Nadu, India*  
-> **Repository:** [https://github.com/RaffeOP/Tail-latency-amplification-and-coupled-thread--pool-saturation-in-cloud](https://github.com/RaffeOP/Tail-latency-amplification-and-coupled-thread--pool-saturation-in-cloud)
+### Authors
+- **Devarsh Patel** (First Author) — *School of Computer Science and Engineering (SCOPE), Vellore Institute of Technology (VIT), Vellore, Tamil Nadu, 632014, India* (`devarsh.patel2024@vitstudent.ac.in`)
+- **Ranjithkumar S** (Corresponding Author) — *School of Computer Science and Engineering (SCOPE), Vellore Institute of Technology (VIT), Vellore, Tamil Nadu, 632014, India* (`ranjithkumar.s@vit.ac.in`)
 
 ---
 
-## 🔬 Overview & Key Findings
+## 1. Overview & Key Findings
 
-Microservice requests fan out across directed acyclic dependency graphs, where each synchronous upstream call holds a worker thread until its downstream dependencies return. This study establishes a coupled $G/G/m$ holding-time model for bounded call graphs and evaluates it on a process-per-vertex gRPC benchmark testbed across 540 completed runs in five phases:
+In cloud microservice meshes, synchronous communication forces upstream worker threads to block until downstream dependencies return, forming coupled holding-time queues that suffer from catastrophic tail-latency amplification and premature worker-pool saturation.
 
-1. **Thread-Pool vs. Processor Saturation:** Synchronous service chains saturate their root worker pools ($\rho_{\text{pool}} \to 1$) while host processors remain only ~10% busy ($0.75\text{--}0.79$ pool utilization with CPU idling), whereas asynchronous and hybrid chains avoid pool starvation up to 191 req/s.
-2. **Tail Amplification ($\Gamma_{\text{crit}}$ & $\Gamma_{\text{load}}$):** P99.9 latency at the highest stable load amplifies by $2.8\times$ to $8.1\times$ the critical-path median sum for 17 of 18 shapes, and reaches $20.5\times$ for width-eight shared-leaf in-cast topologies.
-3. **Observability & Interception Overhead:** Distributed tracing ($S \ge 0.25$) adds $+4.3$ to $+10.6\text{ ms}$ at P99 under high load (pooled median $+5.50\text{ ms}$, exact sign test $p = 0.03125$), representing a conservative lower bound given higher baseline background CPU load.
-4. **Overload Control Under Injected Faults:** Under capacity faults (slowdown and hang), a deadline-aware controller (**DAC-Shed**) restricts P99.9 of successful requests below $260\text{ ms}$, where static circuit breakers and naive retries explode to $>2.7\text{ s}$.
-5. **Budget-Gated Retry Rule:** Under transient callee errors, an offline trace replay of a budget-and-congestion-gated single retry recovers $70.9\%$ of first-attempt errors, lifting goodput to $147.7\text{ req/s}$ with only $+2.7\%$ extra hop calls, while blocking 100% of retries under capacity faults.
-6. **Multi-Phase Host Gate Invariance:** Relaxing the quiet-host admission gate from $1.0$ to $1.2\text{ cores}$ across 62 borderline runs leaves all 18 Phase 1 saturation brackets $\Theta^*$ and all Phase 3–5 controller rankings 100% invariant.
+This repository contains the complete analytical formulations ($G/G/m$ queueing networks with Clark moment $M_2$ variance propagation), process-per-vertex gRPC benchmark testbed, DAC-Shed overload controller, raw traces from 540 physical runs spanning 18 topologies, and automated reproduction scripts.
+
+### Core Discoveries:
+1. **Severe Tail Amplification ($2.8\times\text{--}20.5\times$):** Empirical P99.9 latency reaches $2.8\times\text{--}8.1\times$ the critical-path median sum across 17 topologies, surging to **$20.5\times$** for a width-eight in-cast pattern under open-loop Poisson arrivals.
+2. **Premature CPU Underutilization Saturation (9.2%–10.3%):** Synchronous service chains collapse due to thread-pool exhaustion at only **$9.2\%\text{--}10.3\%$ host CPU utilization**—long before hardware limits are reached. Saturation horizons contract steeply with dependency depth ($\Theta^*$ drops from $312\text{ req/s}$ at depth 2 down to $77\text{ req/s}$ at depth 8). In contrast, asynchronous and hybrid concurrency runtimes exhibit zero saturation within evaluated arrival ranges.
+3. **Analytical Coupling vs. Independence:** Uncoupled $G/G/m$ holding-time approximations fail with a median absolute percentage error (MdAPE) of **$38.0\%$** (and up to $61.2\%$ at high load). Propagating waiting-time variance and Clark moments ($M_2$) collapses prediction error to **$9.6\%$**, matching continuous discrete-event simulation (DES) ($10.1\%$).
+4. **DAC-Shed Overload Protection:** Under injected capacity faults, our Deadline-Aware Capacity Shedding (DAC-Shed) controller eliminates late completions (**$<1.0\%$**) while capping P99.9 latency below **$260\text{ ms}$**. Conversely, static circuit breaking, naive retries, and state-of-the-art baselines (DAGOR, Breakwater) permit $20\%\text{--}82\%$ late completions and latency spikes exceeding $2.7\text{ s}$.
+5. **Observability Overhead:** Distributed tracing instrumentation introduces $4.3\text{--}10.6\text{ ms}$ of latency inflation near saturation boundaries.
 
 ---
 
-## 📁 Repository Structure
+## 2. Directory Structure
 
 ```
-.
-├── paper/                    # Springer Nature manuscript source and build scripts
-│   ├── main.tex              # Master LaTeX document (sn-jnl.cls template)
-│   ├── sn-jnl.cls            # Official Springer Nature journal class
-│   ├── compile_paper.sh      # Automated Tectonic / PDFLaTeX compilation script
-│   ├── figures/              # Vectorized architecture and performance figures
-│   └── sections/             # Modular section LaTeX files (01_intro to 10_conclusion)
-├── src/                      # Core testbed harness, analytical models, and controllers
-│   ├── analytical_dag_model.py  # Coupled G/G/m holding-time model & Kingman approximations
-│   ├── dag_topology_builder.py  # Topologies: Serial Chains, Trees, Diamond In-Cast, DeathStarBench
-│   ├── dac_shed_interceptor.py  # Deadline-budget and Vegas queueing-gradient interceptor
-│   ├── overload_controller.py   # DAC-Shed, Token Bucket, and Static Circuit Breaker
-│   ├── node_retry.py            # Budget- and gradient-gated retry gate
-│   ├── host_gate.py             # Quiet-host continuous contamination gate
-│   ├── result_loader.py         # Fast Parquet telemetry and request record loaders
-│   ├── make_tables.py           # Reproduces LaTeX tables from stored metrics
-│   └── plot_journal_figures.py  # Generates publication PDF figures
-├── scripts/                  # Deterministic verification and sensitivity scripts
-│   ├── run_journal_final_checks.py        # All 5 journal post-hoc checks & metrics
-│   ├── relaxed_gate_sensitivity.py        # Phase 1 quiet-host sensitivity sweep
-│   ├── compute_phase4_bootstrap.py        # Phase 4 high-load tracing bootstrap & sign test
-│   ├── compute_phase5_spreads.py          # Phase 5 replicate spreads and goodput CIs
-│   └── compute_offline_retry_bound.py     # Offline trace-replay counterfactual evaluation
-├── proto/                    # Wire protocol specifications
-│   └── mesh_service.proto    # gRPC service definition with deadline metadata
-├── results/                  # Empirical evaluation metrics and raw traces
-│   ├── metrics/              # CSV and JSON summary tables
-│   ├── figures/              # Compiled vector publication figures (Fig 1–8)
-│   └── raw_traces/           # Per-run Parquet traces for Phases 1–5 (540 accepted + 200 sensitivity)
-├── tables/                   # Generated LaTeX tables (tab01 to tab14)
-├── literature/               # Peer-reviewed BibTeX literature database
-├── tests/                    # Automated pytest test suite (93 unit & regression tests)
-└── requirements.txt          # Python runtime dependencies
+replication_package_R4/
+├── README.md                          # Comprehensive replication documentation
+├── LICENSE                            # MIT License
+├── requirements.txt                   # Pinned Python dependencies
+├── reproduce_all.sh                   # One-click master script: models, tables, figures & paper
+├── verify_models.py                   # Automated assertion check of analytical models & SLA bounds
+├── proto/                             # Protocol buffer wire contracts
+│   └── mesh.proto                     # Inter-service gRPC RPC & telemetry interface
+├── go_vertex/                         # High-performance Go microservice vertex implementation
+│   ├── main.go                        # Service process entrypoint
+│   ├── work.go                        # Synthetic compute & memory kernel
+│   └── meshpb/                        # Generated gRPC stubs
+├── src/                               # Core benchmark harness & analytical models
+│   ├── analytical_dag_model.py        # G/G/m holding-time coupled queueing model
+│   ├── moment_model.py                # Clark moment (M2) variance propagation
+│   ├── des_holding_model.py           # Discrete-event simulation (DES) engine
+│   ├── overload_controller.py         # DAC-Shed, Breakwater, and DAGOR implementations
+│   ├── run_campaign.py                # Process-per-vertex multi-service runner
+│   ├── host_gate.py                   # Quiet-host load gate enforcement (U <= 1.0 cores)
+│   └── analysis_phases35.py           # Statistical aggregation of execution traces
+├── scripts/                           # Model comparison and plotting routines
+│   ├── make_model_comparison.py       # Rebuilds model accuracy tables & figures
+│   ├── plot_controller_comparison.py  # Generates publication vector plots
+│   └── run_journal_final_checks.py    # Offline post-hoc sensitivity audits
+├── results/                           # Raw empirical traces & metrics (448 MB)
+│   ├── metrics/                       # Aggregated CSV tables & model outputs
+│   ├── figures/                       # Publication vector PDFs (fig01 to fig11)
+│   └── raw_traces/                    # Request-level parquet logs for 540 runs (Phases 1-5)
+├── tables/                            # Publication LaTeX tables (tab01 to tab16)
+├── literature/                        # Verified BibTeX database
+└── paper/                             # Publication manuscript source
+    ├── main.tex                       # World Scientific IJWMIP LaTeX source
+    ├── main.pdf                       # Typeset 46-page publication PDF
+    ├── sections/                      # Modular LaTeX section files (01 to 10)
+    ├── ws-ijwmip.cls                  # Official IJWMIP LaTeX2e document class
+    ├── ws-ijwmip.bst                  # World Scientific numeric BibTeX style
+    └── compile_paper.sh               # Deterministic build script (tectonic / pdflatex)
 ```
 
 ---
 
-## 🚀 Quick Start & Reproduction Guide
+## 3. Quick Start & Reproduction
 
-### 1. Environment Setup
+### Prerequisites
+- Python 3.10+ with `pip`
+- Go 1.21+ (optional, only if recompiling the Go microservice vertex)
+- `tectonic` or standard TeX Live (for compiling the manuscript PDF)
 
-Python 3.12 or newer is recommended. Clone the repository and install required dependencies:
-
+### Installation
 ```bash
-git clone https://github.com/RaffeOP/Tail-latency-amplification-and-coupled-thread--pool-saturation-in-cloud.git
-cd Tail-latency-amplification-and-coupled-thread--pool-saturation-in-cloud
-python3 -m venv venv
-source venv/bin/activate
+# Clone the repository
+git clone https://github.com/RaffeOP/Tail_Latency_Amplification_in_Cloud_Microservice_Call_Graphs.git
+cd Tail_Latency_Amplification_in_Cloud_Microservice_Call_Graphs
+
+# Install Python dependencies
 pip install -r requirements.txt
 ```
 
-Compile protocol buffer definitions (if modifying `.proto` files):
+### End-to-End Reproduction (One Command)
+Run the master script to reproduce all analytical models, re-verify all empirical SLA bounds, regenerate all LaTeX tables and figures, and compile the final PDF:
+
 ```bash
-python3 -m grpc_tools.protoc -Iproto --python_out=src --grpc_python_out=src proto/mesh_service.proto
+./reproduce_all.sh
 ```
 
-### 2. Run Automated Test Suite
+### Standalone Model Verification
+To verify the analytical models and overload control guarantees directly:
 
-Verify testbed models, overload controllers, telemetry parsers, and statistical routines:
 ```bash
-python3 -m pytest tests/
+python3 verify_models.py
 ```
-*Expected output: `93 passed`.*
-
-### 3. Run Deterministic Verification Checks
-
-Execute the offline verification script that computes all five post-hoc empirical checks directly from the stored trace corpus:
-```bash
-python3 scripts/run_journal_final_checks.py
+Expected output:
 ```
-This script computes:
-- Phase 5 request-level binomial bootstrap 95% confidence intervals across all 45 factorial cells.
-- Phase 5 retry gate evaluation across all three fault modes (`errors`, `slowdown`, `hang`).
-- Multi-phase relaxed quiet-host gate sensitivity ($U = 1.2\text{ cores}$) across Phases 3, 4, and 5.
-- Phase 4 high-load background-adjusted regression and exact sign test.
-- Phase 2 shared-leaf process CPU and local work / pool wait correlation on `diamond_D5_W8`.
-
-Outputs are written deterministically to `results/metrics/journal_final_checks.json` and `results/metrics/sensitivity_gate_phases35.csv`.
-
-### 4. Regenerate Manuscript Tables & Figures
-
-Regenerate summary tables and publication figures from the metrics:
-```bash
-python3 src/make_tables.py
-python3 src/plot_journal_figures.py
+========================================================================
+ Running Empirical & Analytical Model Assertions for R4 (IJWMIP)
+========================================================================
+OK   M2 Tail-Latency Model MdAPE: 9.5% (target: ~9.6%)
+OK   DES Discrete-Event Simulation MdAPE: 11.1% (target: ~10.1%)
+OK   DAC-Shed Late Completions Under Slowdown: 0.5% (< 1.0% SLA guarantee)
+OK   DAC-Shed P99.9 Latency: 256.6 ms (< 260 ms target)
+OK   Phase 1 Physical Shape Experiments Verified: 18 call graph configurations
+========================================================================
+ ALL VERIFICATIONS PASSED: 100% concordance with manuscript claims.
+========================================================================
 ```
-
-### 5. Compile the LaTeX Manuscript
-
-Compile `paper/main.tex` to `paper/main.pdf` using Tectonic or PDFLaTeX:
-```bash
-bash paper/compile_paper.sh
-```
-The compiled PDF is generated at `paper/main.pdf` (44 pages, official Springer Nature `sn-jnl.cls` template).
 
 ---
 
-## 📊 Dataset Description
+## 4. Compiling the Manuscript PDF
 
-The trace corpus comprises:
-- **540 Accepted Campaign Runs:** Complete telemetry, per-request latency logs, and sampled hop records across 5 factorial phases:
-  - Phase 1: 18 shapes $\times$ 5 load levels $\times$ 2 replicates = 180 runs.
-  - Phase 2: 3 shapes $\times$ 3 runtimes $\times$ 5 load levels $\times$ 3 replicates = 135 runs.
-  - Phase 3: 3 depths $\times$ 5 payload sizes $\times$ 5 replicates = 75 runs.
-  - Phase 4: 5 tracing sampling rates $\times$ 2 exporter modes $\times$ 2 load levels = 60 runs.
-  - Phase 5: 3 fault modes $\times$ 3 overload controllers $\times$ 5 load levels $\times$ 2 replicates = 90 runs.
-- **200 Retained Contaminated Runs:** Stored run directories with full telemetry used for empirical sensitivity auditing of the 1.0-core quiet-host admission gate.
-
-All trace files are stored in Apache Parquet format (`requests.parquet`, `hops.parquet`, `telemetry.parquet`) with metadata manifests (`meta.json`).
+```bash
+cd paper
+./compile_paper.sh
+# Generates paper/main.pdf formatted for IJWMIP (9.75" x 6.5" trim, ws-ijwmip.cls)
+```
 
 ---
 
-## 📄 License & Attribution
-
-This project is licensed under the [MIT License](LICENSE).
+## 5. Citation
 
 ```bibtex
 @article{patel2026taillatency,
-  title={Tail-latency amplification and coupled thread-pool saturation in cloud microservice call graphs, with deadline-aware overload control},
+  title={Tail-Latency Amplification and Coupled Thread-Pool Saturation in Cloud Microservice Call Graphs, with Deadline-Aware Overload Control},
   author={Patel, Devarsh and Ranjithkumar, S},
-  journal={Springer Nature Journal Submission},
-  year={2026}
+  journal={International Journal of Wavelets, Multiresolution and Information Processing},
+  year={2026},
+  publisher={World Scientific}
 }
 ```
+
+---
+
+## 6. License
+This project is open-sourced under the [MIT License](LICENSE).

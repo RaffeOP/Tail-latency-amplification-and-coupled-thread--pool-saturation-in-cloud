@@ -23,6 +23,8 @@ RESULTS_ROOT = Path(__file__).resolve().parent.parent / "results"
 RUN_OVERHEAD_S = 20.0
 RETRY_PAUSE_S = 60.0
 LOG_NAME = "campaign.log"
+LOG_WRITE_ATTEMPTS = 5
+LOG_RETRY_PAUSE_S = 1.0
 
 
 def all_phase_runs(phase: int) -> List[RunSpec]:
@@ -43,8 +45,14 @@ def make_logger(path: Path) -> Callable[[str], None]:
     def log(message: str) -> None:
         line = f"{datetime.now().astimezone().isoformat(timespec='seconds')} {message}"
         print(line, flush=True)
-        with path.open("a") as handle:
-            handle.write(line + "\n")
+        # iCloud's file provider can cancel a write on a synced folder; retry instead of stopping the campaign.
+        for attempt in range(LOG_WRITE_ATTEMPTS):
+            try:
+                with path.open("a") as handle:
+                    handle.write(line + "\n")
+                return
+            except OSError:
+                time.sleep(LOG_RETRY_PAUSE_S * (attempt + 1))
     return log
 
 
