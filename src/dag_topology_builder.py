@@ -150,6 +150,18 @@ def build_deathstar_hotel_reservation() -> nx.DiGraph:
     G.add_edges_from([(0, 1), (0, 2), (0, 3), (0, 7), (1, 4), (1, 5), (2, 6), (3, 5), (3, 6)])
     return G
 
+def build_asym_mixed_dag() -> nx.DiGraph:
+    """
+    Asymmetric 9-vertex mixed fan-out + convergent DAG for out-of-sample model validation.
+    Paths have depths 2, 3, and 4 and reconverge at shared leaf 8.
+    """
+    G = nx.DiGraph()
+    for i in range(9):
+        G.add_node(i, service_name=f"asym_v{i}")
+    G.add_edges_from([(0, 1), (0, 2), (0, 3), (1, 4), (1, 5), (2, 6), (4, 7), (7, 8), (5, 8), (6, 8)])
+    return G
+
+
 def build_topology(name: str, args: dict) -> nx.DiGraph:
     """Dispatches a topology family name and its arguments to the matching builder."""
     if name == "chain":
@@ -162,4 +174,6 @@ def build_topology(name: str, args: dict) -> nx.DiGraph:
         return build_deathstar_social_network()
     if name == "deathstar_hotel":
         return build_deathstar_hotel_reservation()
+    if name == "asym_dag":
+        return build_asym_mixed_dag()
     raise ValueError(f"unknown topology family: {name}")

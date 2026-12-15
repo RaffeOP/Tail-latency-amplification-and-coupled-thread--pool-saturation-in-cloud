@@ -1,0 +1,31 @@
+{
+  "vertex_id": 2,
+  "port": 31514,
+  "children": [
+    {
+      "vertex_id": 3,
+      "port": 31515,
+      "floor_ms": 10.5
+    }
+  ],
+  "runtime": "sync",
+  "pool_size": 8,
+  "service_mean_ms": 10.0,
+  "service_sigma": 0.5,
+  "cpu_burn_fraction": 0.1,
+  "seed": 191422514,
+  "instrument": false,
+  "tracing_rate": 0.0,
+  "trace_exporter": "none",
+  "trace_path": "",
+  "fault": "slowdown",
+  "fault_start_ns": 1797330858238483000,
+  "fault_end_ns": 1797330863638483000,
+  "fault_factor": 4.0,
+  "fault_error_prob": 0.3,
+  "fault_hang_ms": 1000.0,
+  "controller": "retry_budget",
+  "min_remaining_ms": 21.0,
+  "max_retries": 1,
+  "controller_params": {}
+}

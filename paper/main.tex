@@ -1,5 +1,27 @@
 \documentclass{ws-ijwmip}
 
+\makeatletter
+\long\def\@makecaption#1#2{%
+  \ifx\FigName\@captype
+    \vskip\abovecaptionskip
+    \setbox\captionbox\hbox{{\figurecaptionfont#1.\unskip\ignorespaces\hskip1em#2\par}}%
+    \ifdim\wd\captionbox>\hsize
+      {\figurecaptionfont#1.\unskip\ignorespaces\hskip1em#2\par}\par
+    \else
+      \centerline{\figurecaptionfont#1.\unskip\ignorespaces\hskip1em#2}\par
+    \fi
+  \else
+    \setbox\captionbox\hbox{{\tablecaptionfont#1.\ignorespaces\hskip1em#2\par}}%
+    \ifdim\wd\captionbox>\hsize
+      {\tablecaptionfont#1.\ignorespaces\hskip1em#2\par}\par
+    \else
+      \centerline{\tablecaptionfont#1.\ignorespaces\hskip1em#2}\par
+    \fi
+    \vskip4pt
+  \fi
+}
+\makeatother
+
 \def\draftnote{}
 \usepackage{graphicx}
 \usepackage{mathtools}
@@ -39,7 +61,7 @@ Vellore, Tamil Nadu, 632014, India\\
 \end{history}
 
 \begin{abstract}
-In microservice call graphs, synchronous communication forces upstream worker threads to block until downstream dependencies return, creating coupled holding-time queues vulnerable to tail-latency amplification and premature saturation. This study investigates these dynamics by formulating an analytical $G/G/m$ holding-time queueing model and validating it on a process-per-vertex Google Remote Procedure Call (gRPC) testbed across synchronous, asynchronous, and hybrid runtimes under open-loop Poisson arrivals with coordinated-omission correction. Across 540 physical runs spanning five phases and 18 topologies, empirical P99.9 latency reached 2.8 to 8.1 times the critical-path median sum for 17 topologies, and 20.5 times for a width-eight in-cast. Synchronous chains saturated at only 9.2\% to 10.3\% host Central Processing Unit (CPU) utilization as thread-pool exhaustion preceded processor limits; saturation horizons contracted with depth from 312 to 77\,req/s. In contrast, asynchronous and hybrid chains exhibited no saturation within evaluated arrival rates. While uncoupled holding-time models over-predict tail latency with a median absolute percentage error (MdAPE) of 38.0\%, propagating waiting-time variance and Clark moments (M2) reduces error to 9.6\%, matching discrete-event simulation (DES) (10.1\%). Under injected capacity faults, our Deadline-Aware Capacity Shedding (DAC-Shed) controller eliminated late completions ($<1\%$) while keeping P99.9 latency below 260\,ms, whereas static circuit breaking, naive retries, and baselines (DAGOR, Breakwater) permitted 20\% to 82\% late completions and latency spikes exceeding 2.7\,s. Tracing overhead added 4.3 to 10.6\,ms near saturation, and sensitivity analysis confirmed that saturation brackets and controller rankings remain strictly stable up to 1.2 cores of background load.
+In microservice call graphs, synchronous communication forces upstream worker threads to block until downstream dependencies return, creating coupled holding-time queues vulnerable to tail-latency amplification and premature saturation. This study investigates these dynamics by formulating an analytical $G/G/m$ holding-time queueing model and validating it on a process-per-vertex Google Remote Procedure Call (gRPC) testbed across synchronous, asynchronous, and hybrid Python runtimes alongside a compiled Go synchronous server under open-loop Poisson arrivals with coordinated-omission correction. Across 540 primary campaign runs spanning five phases and 18 topologies plus targeted physical validation sweeps, empirical P99.9 latency reached 2.8 to 8.1 times the critical-path median sum for 17 topologies, and 20.5 times for a width-eight in-cast. Under wait-dominated workloads, synchronous Python chains saturated at only 9.2\% to 10.3\% host Central Processing Unit (CPU) utilization as thread-pool exhaustion preceded processor limits; saturation horizons contracted with depth from 312 to 77\,req/s. On shared diamond leaves, compiled Go eliminates global interpreter lock contention and reduces P99.9 by 14.6 to 19.6 times. While uncoupled holding-time models over-predict tail latency with a median absolute percentage error (MdAPE) of 38.0\%, propagating waiting-time variance and Clark moments (M2) reduces error to 9.6\% in-sample (matching discrete-event simulation at 10.1\%) and to 11.9\% out-of-sample across four unseen call graphs (vs.\ 51.7\% for M0). Under injected capacity faults, Deadline-Aware Capacity Shedding (DAC-Shed) kept late completions below 1\% and P99.9 within 256.5\,ms ($<260\,\mathrm{ms}$), whereas static circuit breaking, naive retries, and DAGOR permitted 20\% to 82\% late completions (with tails above 1.2--8.9\,s) and Breakwater still leaked 1.6\%--2.1\% late completions at 1.07--2.02\,s P99.9 under hang faults while delivering 17\%--21\% lower goodput under transient errors and DES hang. Interleaved matched-background tracing added a median of 1.09\,ms to P99 (95\% bootstrap CI $[-0.32, +1.98]\,\mathrm{ms}$, $<2.8\%$), and sensitivity analysis confirmed that saturation brackets and controller rankings remain strictly stable up to 1.2 cores of background load.
 \end{abstract}
 
 \keywords{Microservices; Service meshes; Tail latency; Queueing theory; Overload control; Cloud computing.}
@@ -63,7 +85,7 @@ In microservice call graphs, synchronous communication forces upstream worker th
 \item \textbf{Ethics approval.} Not applicable. The study involves no human participants, human data, or animals.
 \item \textbf{Consent to participate.} Not applicable.
 \item \textbf{Consent for publication.} Not applicable.
-\item \textbf{Availability of data and materials.} The complete dataset generated and analyzed during the current study---comprising all 540 completed run directories ($4.81 \times 10^6$ request records, $4.80 \times 10^6$ sampled hop records, and $0.5\text{ s}$ per-process and host CPU telemetry logs) together with the 200 retained contaminated run directories and campaign logs---is archived and openly accessible in the study repository at \url{https://github.com/RaffeOP/Tail_Latency_Amplification_in_Cloud_Microservice_Call_Graphs} (with permanent Zenodo DOI deposit upon publication).
+\item \textbf{Availability of data and materials.} The complete dataset generated and analyzed during the current study---comprising all 540 completed run directories ($4.81 \times 10^6$ request records, $4.80 \times 10^6$ sampled hop records, and $0.5\text{ s}$ per-process and host CPU telemetry logs), the 200 retained contaminated run directories and campaign logs, and the targeted physical validation sweeps (\texttt{results/track\_b/}, \texttt{results/journal\_validation/})---is archived alongside all analysis scripts for peer review in the study repository at \url{https://github.com/RaffeOP/Tail_Latency_Amplification_in_Cloud_Microservice_Call_Graphs}.
 \item \textbf{Code availability.} The version-controlled benchmark harness (\texttt{src/}), coupled holding-time model and diagnostics (\texttt{src/analytical\_dag\_model.py}, \texttt{src/model\_m1\_diagnostic.py}), overload controllers (\texttt{src/overload\_controller.py}, \texttt{src/node\_retry.py}), statistical analysis and sensitivity scripts (\texttt{src/analysis\_phase1.py}, \texttt{src/analysis\_phases35.py}, \texttt{scripts/}), and deterministic build pipeline (\texttt{paper/compile\_paper.sh}) are archived in the study repository at \url{https://github.com/RaffeOP/Tail_Latency_Amplification_in_Cloud_Microservice_Call_Graphs} under the MIT License.
 \item \textbf{Authors' contributions.} Devarsh Patel and Ranjithkumar S conceptualized the study. Devarsh Patel formulated the coupled holding-time model, implemented the benchmark testbed and the DAC-Shed controller, executed the measurement campaign, and performed the statistical analyses. Ranjithkumar S supervised the research, contributed to the experimental methodology and analytical validation, and reviewed and revised the manuscript. Both authors read and approved the final manuscript.
 \end{itemize}

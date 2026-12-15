@@ -1,7 +1,7 @@
 \section{Sensitivity of the results to the quiet-host gate}
 \label{sec:gate}
 
-The primary experimental protocol admits a run only when mean background host load remains at or below 1.0 core. To determine whether the empirical findings are sensitive to this specific cutoff, a systematic sensitivity analysis was conducted by relaxing the threshold to 1.2 and 1.3 cores, incorporating archived borderline runs.
+Relaxing the gating cutoff from 1.0 to 1.2 or 1.3 cores adds borderline runs without altering the empirical conclusions. Below we quantify those shifts separately for Phase~1 and Phases~3--5.
 
 \subsection{Procedure}
 
@@ -22,6 +22,4 @@ Bootstrap stability fractions exhibit minor shifts: at both relaxed cutoffs, \te
 \subsection{Interpretation}
 \label{sec:gate_interp}
 
-These results indicate that the Phase~1 saturation brackets and amplification factors do not depend on the 1.0-core gating boundary, moving by less than five percent in the extreme case. Evaluating the 27 borderline runs across Phases~3, 4, and 5 under $U=1.2$ confirms identical stability: Phase~3 sidecar CPU share shifts by at most $0.39$ percentage points; Phase~5 goodput shifts by at most $1.44$\,req/s with zero change in controller rankings; and Phase~4 high-load P99 differences shift from $+4.3\text{--}10.6\,\mathrm{ms}$ to $+2.5\text{--}9.6\,\mathrm{ms}$.
-
-Taken together, these checks confirm that the empirical saturation horizons and controller rankings remain robust across background load thresholds up to 1.2 cores.
+These checks show that Phase~1 saturation brackets and amplification factors move by under $5\%$ across gating cutoffs up to 1.2 cores. Across the 27 borderline runs in Phases~3, 4, and 5 at $U=1.2$, Phase~3 sidecar CPU share shifts by at most $0.39$ percentage points, Phase~5 goodput shifts by at most $1.44$\,req/s with identical controller rankings, and Phase~4 high-load P99 differences shift from $+4.3\text{--}10.6\,\mathrm{ms}$ to $+2.5\text{--}9.6\,\mathrm{ms}$. Taken together, saturation horizons and controller rankings remain consistent up to 1.2 cores of background load.

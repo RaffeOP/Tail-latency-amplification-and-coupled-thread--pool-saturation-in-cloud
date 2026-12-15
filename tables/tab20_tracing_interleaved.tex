@@ -1,0 +1,20 @@
+\begin{table*}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Interleaved matched-background tracing overhead on \texttt{chain\_D4} at 115.7\,req/s across five randomized blocks, pairing the baseline ($S=0$) directly against each traced policy inside the same block.}
+\label{tab:tracing_interleaved}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Configuration ($S$, exporter) & Runs & Med.\ P99 (ms) & Med.\ $\Delta$P99 (ms) & Med.\ $\Delta$P99.9 (ms) & Med.\ bg.\ $\Delta$ (cores) \\
+\midrule
+Baseline ($S=0$, none) & 5 & 72.51 & 0.00 & 0.00 & 0.000 \\
+Sync ($S=0.25$) & 5 & 72.38 & +1.28 & +5.12 & +0.006 \\
+Sync ($S=1.00$) & 5 & 73.79 & +1.09 & +2.18 & +0.004 \\
+Batch ($S=0.25$) & 5 & 72.00 & +0.57 & +0.39 & +0.010 \\
+Batch ($S=1.00$) & 5 & 74.05 & +1.28 & +0.07 & +0.043 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}

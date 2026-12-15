@@ -1,0 +1,55 @@
+{
+  "run": {
+    "run_id": "ctrlv2-chain_D4-hang-breakwater-L5-r1",
+    "phase": 10,
+    "topology": "chain",
+    "shape": "chain_D4",
+    "topology_args": {
+      "depth": 4
+    },
+    "runtime": "sync",
+    "arrival_rate_rps": 154.2,
+    "duration_s": 18.0,
+    "warmup_s": 2.0,
+    "payload_bytes": 64,
+    "pool_size": 8,
+    "service_mean_ms": 10.0,
+    "service_sigma": 0.5,
+    "cpu_burn_fraction": 0.1,
+    "replicate": 1,
+    "seed": 2778654076,
+    "extra": {},
+    "sidecar": false,
+    "tracing_rate": 0.0,
+    "trace_exporter": "none",
+    "fault": "hang",
+    "fault_target": 2,
+    "fault_start_frac": 0.35,
+    "fault_end_frac": 0.65,
+    "controller": "breakwater",
+    "sla_ms": 250.0,
+    "max_retries": 0
+  },
+  "summary": {
+    "measured": 2505.0,
+    "ok": 1296.0,
+    "error": 1209.0,
+    "timeout": 0.0,
+    "mean_us": 144177.44870259482,
+    "max_us": 1711103.0,
+    "p50.0_us": 41343.0,
+    "p90.0_us": 538623.0,
+    "p99.0_us": 1043967.0,
+    "p99.9_us": 1083391.0,
+    "p99.99_us": 1711103.0,
+    "host_noise_p99_ms": 0.00012499751755965655
+  },
+  "scheduled": 2815,
+  "generator_aborted": false,
+  "machine": {
+    "platform": "macOS-26.6.2-arm64-arm-64bit",
+    "python": "3.12.6",
+    "grpc": "1.84.1",
+    "cpu_count": 8
+  }
+}

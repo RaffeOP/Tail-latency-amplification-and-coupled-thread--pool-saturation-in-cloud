@@ -51,7 +51,11 @@ SERVICE_MEAN_MS = 10.0
 SERVICE_SIGMA = 0.5
 
 
+_SLOT_COUNTER = 0
+
+
 def run_one_point(run: RunSpec, target_dir: Path) -> dict:
+    global _SLOT_COUNTER
     if target_dir.exists():
         data = load_run(target_dir)
         return {
@@ -65,9 +69,10 @@ def run_one_point(run: RunSpec, target_dir: Path) -> dict:
             "root_pool_util": data.measured_root_pool_utilization(),
         }
 
-    # Allow TCP sockets from previous runs to fully clear TIME_WAIT
-    time.sleep(2.5)
-    for attempt in range(2):
+    # Rotate port slots across sequential runs to avoid kernel TIME_WAIT collisions
+    time.sleep(2.0)
+    for attempt in range(3):
+        slot = (_SLOT_COUNTER + attempt) % 8
         if target_dir.exists():
             import shutil
             shutil.rmtree(target_dir)
@@ -75,10 +80,11 @@ def run_one_point(run: RunSpec, target_dir: Path) -> dict:
         if contam.exists():
             import shutil
             shutil.rmtree(contam)
-        status = execute_run(run, target_dir, slot=0, should_abort=lambda: False)
+        status = execute_run(run, target_dir, slot=slot, should_abort=lambda: False)
         if status == STATUS_OK:
             break
         time.sleep(3.0)
+    _SLOT_COUNTER += 1
 
     if status != STATUS_OK:
         return {"run_id": run.run_id, "status": status}

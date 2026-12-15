@@ -1,0 +1,16 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Out-of-sample P99.9 model accuracy across 14 stable unseen shape--load pairs spanning four holdout topologies (\texttt{chain\_D5}, \texttt{sg\_D3\_F3}, \texttt{diamond\_D4\_W6}, and \texttt{asym\_dag}).}
+\label{tab:oos_m2}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Model (14/16 stable pairs) & Med.\ ratio & MdAPE (\%) & Within $1.25\times$ (\%) & $r_s$ \\
+\midrule
+M0 (max of means) & 0.48 & 51.7 & 7 & 0.49 \\
+M2 (moment propagation) & 0.96 & 11.9 & 79 & 0.63 \\
+DES (model assumptions) & 0.90 & 9.9 & 79 & 0.91 \\
+\bottomrule
+\end{tabular}
+\end{table}

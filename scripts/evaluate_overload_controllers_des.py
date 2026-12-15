@@ -3,7 +3,7 @@ from collections import deque
 from pathlib import Path
 import numpy as np
 
-PROJECT_ROOT = Path("R4")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
 from baseline_controllers import (
@@ -605,8 +605,9 @@ def main():
         r"\centering",
         r"\footnotesize",
         r"\setlength{\tabcolsep}{4pt}",
-        r"\caption{Discrete-event simulation comparison of nine overload controllers on the four-vertex chain at peak load (154.2\,req/s) and medium load (96.4\,req/s), evaluating goodput within the 250\,ms SLA, success fraction, late completion fraction ($\Delta_{\mathrm{late}}$), and P99.9 tail latency of successful requests. Baselines without deadline propagation waste up to 49\%--82\% of throughput serving late completions, whereas deadline-budget propagation completely eliminates late completions and preserves bounded tail latency.}",
+        r"\caption{Discrete-event simulation comparison (paired with live physical hardware runs in Table~\ref{tab:phys_controllers}) of nine overload controllers on the four-vertex chain at peak offered load (154.2\,req/s), evaluating goodput within the 250\,ms SLA, success fraction, late completion fraction ($\Delta_{\mathrm{late}}$), and P99.9 tail latency of successful requests. Deadline-budget propagation eliminates late completions by construction and bounds tail latency, whereas DAGOR, Static CB, and retry schemes waste 20\%--82\% of throughput on late completions.}",
         r"\label{tab:controller_comparison}",
+        r"\resizebox{\textwidth}{!}{%",
         r"\begin{tabular}{@{}llrrrrr@{}}",
         r"\toprule",
         r"\textbf{Fault} & \textbf{Controller} & \textbf{Goodput (req/s)} & \textbf{Success} & \textbf{Late ($\Delta_{\mathrm{late}}$)} & \textbf{P99.9 OK (ms)} & \textbf{P99.9 Pen. (ms)} \\",
@@ -624,7 +625,7 @@ def main():
         "gradient_only": "gradient\\_only (ablation)",
         "deadline_only": "deadline\\_only (ablation)",
         "dacshed": "dacshed",
-        "dacshed_retry": "dacshed\\_retry (live)",
+        "dacshed_retry": "dacshed\\_retry",
     }
 
     for fault in ["hang", "slowdown", "errors"]:
@@ -639,7 +640,8 @@ def main():
 
     lines.extend([
         r"\bottomrule",
-        r"\end{tabular}",
+        r"\end{tabular}%",
+        r"}",
         r"\end{table*}",
     ])
 

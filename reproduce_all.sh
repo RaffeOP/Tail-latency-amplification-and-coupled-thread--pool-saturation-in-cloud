@@ -22,7 +22,9 @@ echo "========================================================================"
 echo " [Step 2/4] Regenerating Analytical Queueing Models, Tables & Figures"
 echo "========================================================================"
 "$PYTHON" scripts/make_model_comparison.py
+"$PYTHON" scripts/evaluate_overload_controllers_des.py
 "$PYTHON" scripts/plot_controller_comparison.py
+"$PYTHON" scripts/make_journal_validation_tables.py
 
 echo "========================================================================"
 echo " [Step 3/4] Verifying Empirical Bounds & Overload Control Guarantees"

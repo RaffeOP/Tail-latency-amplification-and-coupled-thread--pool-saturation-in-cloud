@@ -1,0 +1,55 @@
+{
+  "run": {
+    "run_id": "ctrlv2-chain_D4-errors-dacshed_retry-L5-r3",
+    "phase": 10,
+    "topology": "chain",
+    "shape": "chain_D4",
+    "topology_args": {
+      "depth": 4
+    },
+    "runtime": "sync",
+    "arrival_rate_rps": 154.2,
+    "duration_s": 18.0,
+    "warmup_s": 2.0,
+    "payload_bytes": 64,
+    "pool_size": 8,
+    "service_mean_ms": 10.0,
+    "service_sigma": 0.5,
+    "cpu_burn_fraction": 0.1,
+    "replicate": 3,
+    "seed": 1583071620,
+    "extra": {},
+    "sidecar": false,
+    "tracing_rate": 0.0,
+    "trace_exporter": "none",
+    "fault": "errors",
+    "fault_target": 2,
+    "fault_start_frac": 0.35,
+    "fault_end_frac": 0.65,
+    "controller": "dacshed_retry",
+    "sla_ms": 250.0,
+    "max_retries": 1
+  },
+  "summary": {
+    "measured": 2432.0,
+    "ok": 2360.0,
+    "error": 72.0,
+    "timeout": 0.0,
+    "mean_us": 49240.16118421053,
+    "max_us": 113023.0,
+    "p50.0_us": 46079.0,
+    "p90.0_us": 71167.0,
+    "p99.0_us": 95167.0,
+    "p99.9_us": 107967.0,
+    "p99.99_us": 113023.0,
+    "host_noise_p99_ms": 0.00012499751755965655
+  },
+  "scheduled": 2765,
+  "generator_aborted": false,
+  "machine": {
+    "platform": "macOS-26.6.2-arm64-arm-64bit",
+    "python": "3.12.6",
+    "grpc": "1.84.1",
+    "cpu_count": 8
+  }
+}

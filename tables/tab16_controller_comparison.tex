@@ -2,8 +2,9 @@
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\caption{Discrete-event simulation comparison of nine overload controllers on the four-vertex chain at peak load (154.2\,req/s) and medium load (96.4\,req/s), evaluating goodput within the 250\,ms SLA, success fraction, late completion fraction ($\Delta_{\mathrm{late}}$), and P99.9 tail latency of successful requests. Baselines without deadline propagation waste up to 49\%--82\% of throughput serving late completions, whereas deadline-budget propagation completely eliminates late completions and preserves bounded tail latency.}
+\caption{Discrete-event simulation comparison (paired with live physical hardware runs in Table~\ref{tab:phys_controllers}) of nine overload controllers on the four-vertex chain at peak offered load (154.2\,req/s), evaluating goodput within the 250\,ms SLA, success fraction, late completion fraction ($\Delta_{\mathrm{late}}$), and P99.9 tail latency of successful requests. Deadline-budget propagation eliminates late completions by construction and bounds tail latency, whereas DAGOR, Static CB, and retry schemes waste 20\%--82\% of throughput on late completions.}
 \label{tab:controller_comparison}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}llrrrrr@{}}
 \toprule
 \textbf{Fault} & \textbf{Controller} & \textbf{Goodput (req/s)} & \textbf{Success} & \textbf{Late ($\Delta_{\mathrm{late}}$)} & \textbf{P99.9 OK (ms)} & \textbf{P99.9 Pen. (ms)} \\
@@ -16,7 +17,7 @@ hang & breakwater (OSDI '20) & 64.7 & 0.444 & 0.021 & 2017.4 & 250.0 \\
 hang & gradient\_only (ablation) & 77.3 & 0.560 & 0.055 & 8903.8 & 250.0 \\
 hang & deadline\_only (ablation) & 78.0 & 0.509 & \textbf{0.000} & \textbf{237.9} & 250.0 \\
 hang & dacshed & 78.2 & 0.511 & \textbf{0.000} & \textbf{114.2} & 250.0 \\
-hang & dacshed\_retry (live) & 78.2 & 0.511 & \textbf{0.000} & \textbf{114.2} & 250.0 \\
+hang & dacshed\_retry & 78.2 & 0.511 & \textbf{0.000} & \textbf{114.2} & 250.0 \\
 \midrule
 slowdown & static\_cb & 66.6 & 0.926 & 0.492 & 1265.5 & 250.0 \\
 slowdown & naive\_retry & 31.2 & 1.000 & 0.796 & 2406.2 & 250.0 \\
@@ -26,7 +27,7 @@ slowdown & breakwater (OSDI '20) & 96.4 & 0.629 & \textbf{0.000} & \textbf{151.1
 slowdown & gradient\_only (ablation) & 112.1 & 0.894 & 0.162 & 638.7 & 250.0 \\
 slowdown & deadline\_only (ablation) & 107.8 & 0.716 & 0.012 & 261.5 & 250.0 \\
 slowdown & dacshed & 120.5 & 0.792 & \textbf{0.005} & \textbf{256.6} & 250.0 \\
-slowdown & dacshed\_retry (live) & 120.5 & 0.792 & \textbf{0.005} & \textbf{256.6} & 250.0 \\
+slowdown & dacshed\_retry & 120.5 & 0.792 & \textbf{0.005} & \textbf{256.6} & 250.0 \\
 \midrule
 errors & static\_cb & 109.2 & 0.713 & \textbf{0.000} & \textbf{114.3} & 250.0 \\
 errors & naive\_retry & 153.1 & 1.000 & \textbf{0.000} & \textbf{118.8} & 118.8 \\
@@ -36,7 +37,8 @@ errors & breakwater (OSDI '20) & 111.4 & 0.727 & \textbf{0.000} & \textbf{90.1} 
 errors & gradient\_only (ablation) & 131.8 & 0.861 & \textbf{0.000} & \textbf{109.0} & 250.0 \\
 errors & deadline\_only (ablation) & 131.8 & 0.861 & \textbf{0.000} & \textbf{109.0} & 250.0 \\
 errors & dacshed & 131.8 & 0.861 & \textbf{0.000} & \textbf{109.0} & 250.0 \\
-errors & dacshed\_retry (live) & 153.1 & 1.000 & \textbf{0.000} & \textbf{118.8} & 118.8 \\
+errors & dacshed\_retry & 153.1 & 1.000 & \textbf{0.000} & \textbf{118.8} & 118.8 \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table*}

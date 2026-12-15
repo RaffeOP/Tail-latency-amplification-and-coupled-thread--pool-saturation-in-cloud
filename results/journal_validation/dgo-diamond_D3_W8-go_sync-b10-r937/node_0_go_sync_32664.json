@@ -1,0 +1,66 @@
+{
+  "vertex_id": 0,
+  "port": 32664,
+  "children": [
+    {
+      "vertex_id": 1,
+      "port": 32665,
+      "floor_ms": 21.0
+    },
+    {
+      "vertex_id": 2,
+      "port": 32666,
+      "floor_ms": 21.0
+    },
+    {
+      "vertex_id": 3,
+      "port": 32667,
+      "floor_ms": 21.0
+    },
+    {
+      "vertex_id": 4,
+      "port": 32668,
+      "floor_ms": 21.0
+    },
+    {
+      "vertex_id": 5,
+      "port": 32669,
+      "floor_ms": 21.0
+    },
+    {
+      "vertex_id": 6,
+      "port": 32670,
+      "floor_ms": 21.0
+    },
+    {
+      "vertex_id": 7,
+      "port": 32671,
+      "floor_ms": 21.0
+    },
+    {
+      "vertex_id": 8,
+      "port": 32672,
+      "floor_ms": 21.0
+    }
+  ],
+  "runtime": "go_sync",
+  "pool_size": 8,
+  "service_mean_ms": 10.0,
+  "service_sigma": 0.5,
+  "cpu_burn_fraction": 0.1,
+  "seed": 2866564499,
+  "instrument": false,
+  "tracing_rate": 0.0,
+  "trace_exporter": "none",
+  "trace_path": "",
+  "fault": "none",
+  "fault_start_ns": 1797330471182956000,
+  "fault_end_ns": 1797330475682956000,
+  "fault_factor": 4.0,
+  "fault_error_prob": 0.3,
+  "fault_hang_ms": 1000.0,
+  "controller": "none",
+  "min_remaining_ms": 31.5,
+  "max_retries": 0,
+  "controller_params": {}
+}

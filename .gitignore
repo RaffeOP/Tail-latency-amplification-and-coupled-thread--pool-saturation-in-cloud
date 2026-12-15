@@ -11,6 +11,9 @@ venv/
 .venv/
 env/
 
+# Compiled Go vertex binary (built from go_vertex/ source)
+go_vertex/govertex
+
 # LaTeX build artifacts
 *.aux
 *.bbl

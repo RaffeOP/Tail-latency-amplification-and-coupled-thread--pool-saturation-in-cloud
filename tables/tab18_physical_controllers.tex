@@ -1,0 +1,38 @@
+\begin{table*}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Multi-replicate live hardware validation of seven overload controllers on \texttt{chain\_D4} at 154.2\,req/s using rotating port slots (median [min--max] across three replicates per condition); all 63 runs completed with zero node failures.}
+\label{tab:phys_controllers}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llllll@{}}
+\toprule
+Fault & Controller & Status & Goodput (req/s) & Late ($\Delta_{\mathrm{late}}$) & P99.9 OK (ms) \\
+\midrule
+slowdown & static\_cb & 3/3 ok & 69.6 [51.9--75.7] & 0.541 & 1605.8 [1533.0--1638.1] \\
+slowdown & naive\_retry & 3/3 ok & 76.1 [59.1--80.2] & 0.510 & 1608.7 [1282.2--1706.5] \\
+slowdown & retry\_budget & 3/3 ok & 67.2 [61.2--73.6] & 0.568 & 1688.7 [1488.9--1722.8] \\
+slowdown & dagor & 3/3 ok & 85.8 [80.2--91.2] & 0.279 & 927.0 [885.5--1146.7] \\
+slowdown & breakwater & 3/3 ok & 114.2 [112.1--114.4] & 0.000 & 124.2 [120.1--131.1] \\
+slowdown & dacshed & 3/3 ok & 116.8 [115.2--117.1] & 0.000 & 213.3 [185.3--242.8] \\
+slowdown & dacshed\_retry & 3/3 ok & 123.1 [116.1--123.4] & 0.013 & 264.8 [260.0--265.8] \\
+\midrule
+errors & static\_cb & 3/3 ok & 135.4 [125.2--136.7] & 0.000 & 104.6 [98.6--105.4] \\
+errors & naive\_retry & 3/3 ok & 153.5 [139.6--159.8] & 0.001 & 231.9 [171.6--448.8] \\
+errors & retry\_budget & 3/3 ok & 140.5 [139.7--140.8] & 0.000 & 117.3 [104.0--121.2] \\
+errors & dagor & 3/3 ok & 137.6 [137.0--139.7] & 0.000 & 110.0 [99.2--115.2] \\
+errors & breakwater & 3/3 ok & 118.3 [116.3--124.0] & 0.000 & 94.8 [93.7--97.0] \\
+errors & dacshed & 3/3 ok & 139.5 [138.4--141.4] & 0.000 & 115.0 [100.0--116.8] \\
+errors & dacshed\_retry & 3/3 ok & 150.1 [147.5--153.5] & 0.000 & 133.2 [107.8--193.0] \\
+\midrule
+hang & static\_cb & 3/3 ok & 43.1 [40.4--43.5] & 0.723 & 6028.5 [5974.5--6080.6] \\
+hang & naive\_retry & 3/3 ok & 39.9 [39.4--40.8] & 0.737 & 6084.6 [6016.3--6130.1] \\
+hang & retry\_budget & 3/3 ok & 40.8 [40.6--41.4] & 0.735 & 6013.1 [5991.9--6066.2] \\
+hang & dagor & 3/3 ok & 41.7 [39.8--42.6] & 0.482 & 6014.3 [6012.7--6103.8] \\
+hang & breakwater & 3/3 ok & 79.7 [78.5--81.8] & 0.016 & 1567.3 [1069.5--1584.8] \\
+hang & dacshed & 3/3 ok & 70.7 [67.2--73.4] & 0.000 & 95.2 [93.8--103.6] \\
+hang & dacshed\_retry & 3/3 ok & 69.3 [67.0--70.3] & 0.000 & 93.5 [91.4--101.4] \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}

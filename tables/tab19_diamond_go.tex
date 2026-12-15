@@ -1,0 +1,26 @@
+\begin{table*}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Live shared-leaf bottleneck isolation on wide diamond in-casts (\texttt{diamond\_D3\_W8} and \texttt{diamond\_D5\_W8}), comparing Python \texttt{sync}, Python \texttt{hybrid}, and compiled \texttt{go\_sync} on leaf local work, leaf worker wait, host CPU, root utilization, SLA goodput, and P99.9 latency.}
+\label{tab:diamond_go}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+Shape (rate, burn) & Runtime & Leaf work (ms) & Leaf wait (ms) & Host CPU & $\rho_{\mathrm{root}}$ & Goodput (req/s) & P99.9 (ms) \\
+\midrule
+\texttt{diamond\_D3\_W8} (80.0, 0.1) & \texttt{sync} & 9.28 & 42.46 & 2.13 & 1.03 & 83.0 & 687.6 \\
+\texttt{diamond\_D3\_W8} (80.0, 0.1) & \texttt{hybrid} & 17.53 & 3.24 & 2.17 & 0.65 & 80.2 & 142.8 \\
+\texttt{diamond\_D3\_W8} (80.0, 0.1) & \texttt{go\_sync} & 7.85 & 4.53 & 1.94 & 0.50 & 79.2 & 119.0 \\
+\texttt{diamond\_D3\_W8} (93.7, 0.1) & \texttt{sync} & 9.16 & 46.00 & 2.18 & 1.17 & 92.5 & 2697.2 \\
+\texttt{diamond\_D3\_W8} (93.7, 0.1) & \texttt{hybrid} & 34.83 & 5.52 & 2.47 & 1.10 & 90.7 & 243.6 \\
+\texttt{diamond\_D3\_W8} (93.7, 0.1) & \texttt{go\_sync} & 8.01 & 11.12 & 2.16 & 0.69 & 92.8 & 137.8 \\
+\texttt{diamond\_D3\_W8} (80.0, 0.5) & \texttt{sync} & 20.96 & 190.37 & 2.68 & 3.25 & 12.3 & 10027.0 \\
+\texttt{diamond\_D3\_W8} (80.0, 0.5) & \texttt{go\_sync} & 10.85 & 47.93 & 5.66 & 1.17 & 80.8 & 3053.6 \\
+\texttt{diamond\_D5\_W8} (93.7, 0.1) & \texttt{sync} & 9.09 & 25.06 & 3.87 & 1.20 & 93.8 & 3485.7 \\
+\texttt{diamond\_D5\_W8} (93.7, 0.1) & \texttt{hybrid} & 48.10 & 118.46 & 4.36 & 4.27 & 91.2 & 827.4 \\
+\texttt{diamond\_D5\_W8} (93.7, 0.1) & \texttt{go\_sync} & 7.67 & 5.47 & 3.63 & 0.86 & 93.0 & 238.7 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
