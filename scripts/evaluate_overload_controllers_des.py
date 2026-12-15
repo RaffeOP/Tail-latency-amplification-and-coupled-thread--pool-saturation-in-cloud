@@ -2,6 +2,7 @@ import sys, math, heapq
 from collections import deque
 from pathlib import Path
 import numpy as np
+from scipy import stats
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
@@ -369,6 +370,215 @@ test_controllers_fixed("slowdown", slowdown_mult=4.0)
 test_controllers_fixed("hang", slowdown_mult=1.0)
 test_controllers_fixed("errors", slowdown_mult=1.0)
 
+def run_des_once(c: str, f: str, r: float, seed: int) -> dict:
+    """Execute one calibrated multi-tier DES replicate and return summary metrics."""
+    rng = np.random.default_rng(seed)
+    rate_per_ms = r / MS_PER_S
+    events = []
+    seq = 0
+
+    def schedule(t, act):
+        nonlocal seq
+        seq += 1
+        heapq.heappush(events, (t, seq, act))
+
+    pools = [SimPool(POOL_SIZE) for _ in range(4)]
+    floors = [40.0, 30.0, 20.0, 10.0]
+    controllers_map = [None] * 4
+    retry_gate = None
+    for v in range(4):
+        if c == "static_cb":
+            controllers_map[v] = SimStaticCB()
+        elif c == "dagor":
+            controllers_map[v] = SimDagor()
+        elif c == "breakwater":
+            controllers_map[v] = SimBreakwater()
+        elif c == "deadline_only":
+            controllers_map[v] = SimDacShed(use_budget=True, use_limit=False)
+        elif c == "gradient_only":
+            controllers_map[v] = SimDacShed(use_budget=False, use_limit=True)
+        elif c in ("dacshed", "dacshed_retry"):
+            controllers_map[v] = SimDacShed(use_budget=True, use_limit=True)
+
+    if c in ("retry_budget", "dacshed_retry"):
+        retry_gate = RetryBudgetGate(max_tokens=100.0, token_ratio=0.1)
+
+    gaps = rng.exponential(1.0 / rate_per_ms, REQUESTS)
+    arrivals = np.cumsum(gaps)
+    total_time_ms = arrivals[-1]
+    fault_start_ms = FAULT_START_FRAC * total_time_ms
+    fault_end_ms = FAULT_END_FRAC * total_time_ms
+
+    def in_fault_window(now_ms):
+        return fault_start_ms <= now_ms < fault_end_ms
+
+    def draw_service(vertex, now_ms):
+        mu = math.log(SERVICE_MEAN_MS) - 0.5 * (SERVICE_SIGMA ** 2)
+        base = float(rng.lognormal(mu, SERVICE_SIGMA))
+        if vertex == 2 and in_fault_window(now_ms):
+            if f == "slowdown":
+                return base * 4.0
+            if f == "hang":
+                return 1000.0
+        return base
+
+    run_res = []
+
+    def handle_call(req_id, vertex, arrival_ms, deadline_ms, on_done):
+        ctrl = controllers_map[vertex]
+        admitted = True
+
+        if ctrl is not None:
+            if isinstance(ctrl, SimStaticCB):
+                admitted = ctrl.admit(arrival_ms, deadline_ms, len(pools[vertex].queue), req_id)
+            elif isinstance(ctrl, (SimDagor, SimBreakwater)):
+                pass
+            elif isinstance(ctrl, SimDacShed):
+                admitted = ctrl.admit(arrival_ms, deadline_ms, floors[vertex], req_id)
+
+        if not admitted:
+            on_done(arrival_ms, False, "SHED_INGRESS")
+            return
+
+        pool = pools[vertex]
+
+        def start_work(now_time: float):
+            q_delay = now_time - arrival_ms
+            if ctrl is not None:
+                if isinstance(ctrl, SimDagor):
+                    ctrl.observe_queue(now_time, q_delay)
+                    if not ctrl.admit(now_time, q_delay, req_id):
+                        on_done(now_time, False, "SHED_DAGOR")
+                        if pool.queue:
+                            nxt = pool.queue.popleft()
+                            schedule(now_time, lambda: nxt(now_time))
+                        else:
+                            pool.free += 1
+                        return
+                elif isinstance(ctrl, SimBreakwater):
+                    if not ctrl.admit(now_time, q_delay, req_id):
+                        on_done(now_time, False, "SHED_BREAKWATER")
+                        if pool.queue:
+                            nxt = pool.queue.popleft()
+                            schedule(now_time, lambda: nxt(now_time))
+                        else:
+                            pool.free += 1
+                        return
+
+            if vertex == 2 and f == "errors" and in_fault_window(now_time) and rng.random() < 0.3:
+                def finish_err():
+                    if pool.queue:
+                        nxt = pool.queue.popleft()
+                        schedule(now_time + 1.0, lambda: nxt(now_time + 1.0))
+                    else:
+                        pool.free += 1
+                    if ctrl is not None:
+                        ctrl.complete(now_time + 1.0, (now_time + 1.0) - arrival_ms, True)
+                    on_done(now_time + 1.0, False, "INJECTED_ERROR")
+                schedule(now_time + 1.0, finish_err)
+                return
+
+            svc = draw_service(vertex, now_time)
+            finish_local = now_time + svc
+
+            if vertex < 3:
+                def after_child(child_done_ms, child_ok, reason):
+                    def retry_if_needed():
+                        should_retry = False
+                        if not child_ok and (deadline_ms - child_done_ms) > floors[vertex + 1]:
+                            if c == "naive_retry":
+                                should_retry = True
+                            elif c == "retry_budget":
+                                should_retry = retry_gate.allows_retry(0, None, 0, 0)
+                            elif c == "dacshed_retry":
+                                should_retry = (ctrl.gradient < DAC_THETA_HIGH)
+
+                        if should_retry:
+                            if retry_gate:
+                                retry_gate._tokens = max(0.0, retry_gate._tokens - 1.0)
+                            schedule(child_done_ms + NET_HOP_MS,
+                                     lambda: handle_call(req_id, vertex + 1, child_done_ms + NET_HOP_MS, deadline_ms,
+                                                         lambda t, ok, r_: after_child(t, ok, r_)))
+                            return
+
+                        if retry_gate:
+                            if child_ok:
+                                retry_gate._tokens = min(retry_gate._max_tokens, retry_gate._tokens + 0.1)
+                            else:
+                                retry_gate._tokens = max(0.0, retry_gate._tokens - 1.0)
+
+                        if pool.queue:
+                            nxt = pool.queue.popleft()
+                            schedule(child_done_ms, lambda: nxt(child_done_ms))
+                        else:
+                            pool.free += 1
+                        if ctrl is not None:
+                            ctrl.complete(child_done_ms, child_done_ms - arrival_ms, not child_ok)
+                        on_done(child_done_ms, child_ok, reason)
+
+                    retry_if_needed()
+
+                schedule(finish_local, lambda: handle_call(req_id, vertex + 1, finish_local + NET_HOP_MS, deadline_ms, after_child))
+            else:
+                def finish_leaf():
+                    if pool.queue:
+                        nxt = pool.queue.popleft()
+                        schedule(finish_local, lambda: nxt(finish_local))
+                    else:
+                        pool.free += 1
+                    if ctrl is not None:
+                        ctrl.complete(finish_local, finish_local - arrival_ms, False)
+                    on_done(finish_local, True, "OK")
+                schedule(finish_local, finish_leaf)
+
+        if pool.free > 0:
+            pool.free -= 1
+            start_work(arrival_ms)
+        else:
+            pool.queue.append(start_work)
+
+    for i, arr in enumerate(arrivals):
+        req_id = f"r{i}"
+        deadline = arr + SLA_MS
+        def record(done_ms, ok, reason, a=arr):
+            run_res.append((a, done_ms, ok, reason))
+        schedule(arr, lambda a=arr, rid=req_id, d=deadline, rec_fn=record: handle_call(rid, 0, a, d, rec_fn))
+
+    while events:
+        t, _, act = heapq.heappop(events)
+        act()
+
+    measured = run_res[WARMUP:]
+    dur_s = (measured[-1][0] - measured[0][0]) / MS_PER_S
+    completed = [x for x in measured if x[2]]
+    latencies = np.array([x[1] - x[0] for x in completed])
+    within_sla = np.array([x[1] - x[0] <= SLA_MS for x in completed])
+    goodput = float(np.sum(within_sla)) / dur_s
+    succ_frac = float(len(completed)) / len(measured) if len(measured) else 0.0
+    sla_comp = float(np.sum(within_sla)) / len(measured) if len(measured) else 0.0
+    late_frac = succ_frac - sla_comp
+    p999_ok = float(np.percentile(latencies, 99.9)) if len(latencies) else TIMEOUT_MS
+    p999_penalized = float(np.percentile([x[1] - x[0] if (x[2] and x[1] - x[0] <= SLA_MS) else SLA_MS for x in measured], 99.9))
+    return {
+        "goodput_rps": goodput,
+        "success_frac": succ_frac,
+        "sla_compliance": sla_comp,
+        "late_frac": late_frac,
+        "p999_ok_ms": p999_ok,
+        "p999_penalized_ms": p999_penalized,
+    }
+
+
+def _mean_ci95(vals: list[float]) -> tuple[float, float, float]:
+    arr = np.asarray(vals, dtype=float)
+    mean = float(np.mean(arr))
+    if len(arr) < 2:
+        return mean, 0.0, 0.0
+    sd = float(np.std(arr, ddof=1))
+    ci95 = float(stats.t.ppf(0.975, df=len(arr) - 1) * sd / math.sqrt(len(arr)))
+    return mean, sd, ci95
+
+
 def main():
     import pandas as pd
     controllers = [
@@ -384,214 +594,44 @@ def main():
     ]
     faults = ["slowdown", "hang", "errors"]
     rates = [96.4, 154.2]
+    seeds = list(range(42, 52))
 
     results = []
-    print(f"Running controller evaluation across {len(controllers)} controllers, {len(faults)} faults, {len(rates)} loads...")
+    print(f"Running controller evaluation across {len(controllers)} controllers, {len(faults)} faults, {len(rates)} loads, {len(seeds)} seeds...")
 
     for f in faults:
         for r in rates:
             for c in controllers:
-                # Run with calibrated queue-dispatch DES
-                rng = np.random.default_rng(42)
-                rate_per_ms = r / MS_PER_S
-                events = []
-                seq = 0
-                def schedule(t, act):
-                    nonlocal seq
-                    seq += 1
-                    heapq.heappush(events, (t, seq, act))
-
-                pools = [SimPool(POOL_SIZE) for _ in range(4)]
-                floors = [40.0, 30.0, 20.0, 10.0]
-                controllers_map = [None] * 4
-                retry_gate = None
-                for v in range(4):
-                    if c == "static_cb":
-                        controllers_map[v] = SimStaticCB()
-                    elif c == "dagor":
-                        controllers_map[v] = SimDagor()
-                    elif c == "breakwater":
-                        controllers_map[v] = SimBreakwater()
-                    elif c == "deadline_only":
-                        controllers_map[v] = SimDacShed(use_budget=True, use_limit=False)
-                    elif c == "gradient_only":
-                        controllers_map[v] = SimDacShed(use_budget=False, use_limit=True)
-                    elif c in ("dacshed", "dacshed_retry"):
-                        controllers_map[v] = SimDacShed(use_budget=True, use_limit=True)
-
-                if c in ("retry_budget", "dacshed_retry"):
-                    retry_gate = RetryBudgetGate(max_tokens=100.0, token_ratio=0.1)
-
-                gaps = rng.exponential(1.0 / rate_per_ms, REQUESTS)
-                arrivals = np.cumsum(gaps)
-                total_time_ms = arrivals[-1]
-                fault_start_ms = FAULT_START_FRAC * total_time_ms
-                fault_end_ms = FAULT_END_FRAC * total_time_ms
-
-                def in_fault_window(now_ms):
-                    return fault_start_ms <= now_ms < fault_end_ms
-
-                def draw_service(vertex, now_ms):
-                    mu = math.log(SERVICE_MEAN_MS) - 0.5 * (SERVICE_SIGMA ** 2)
-                    base = float(rng.lognormal(mu, SERVICE_SIGMA))
-                    if vertex == 2 and in_fault_window(now_ms):
-                        if f == "slowdown":
-                            return base * 4.0
-                        elif f == "hang":
-                            return 1000.0
-                    return base
-
-                run_res = []
-
-                def handle_call(req_id, vertex, arrival_ms, deadline_ms, on_done):
-                    ctrl = controllers_map[vertex]
-                    admitted = True
-
-                    if ctrl is not None:
-                        if isinstance(ctrl, SimStaticCB):
-                            admitted = ctrl.admit(arrival_ms, deadline_ms, len(pools[vertex].queue), req_id)
-                        elif isinstance(ctrl, (SimDagor, SimBreakwater)):
-                            pass
-                        elif isinstance(ctrl, SimDacShed):
-                            admitted = ctrl.admit(arrival_ms, deadline_ms, floors[vertex], req_id)
-
-                    if not admitted:
-                        on_done(arrival_ms, False, "SHED_INGRESS")
-                        return
-
-                    pool = pools[vertex]
-
-                    def start_work(now_time: float):
-                        q_delay = now_time - arrival_ms
-                        if ctrl is not None:
-                            if isinstance(ctrl, SimDagor):
-                                ctrl.observe_queue(now_time, q_delay)
-                                if not ctrl.admit(now_time, q_delay, req_id):
-                                    on_done(now_time, False, "SHED_DAGOR")
-                                    if pool.queue:
-                                        nxt = pool.queue.popleft()
-                                        schedule(now_time, lambda: nxt(now_time))
-                                    else:
-                                        pool.free += 1
-                                    return
-                            elif isinstance(ctrl, SimBreakwater):
-                                if not ctrl.admit(now_time, q_delay, req_id):
-                                    on_done(now_time, False, "SHED_BREAKWATER")
-                                    if pool.queue:
-                                        nxt = pool.queue.popleft()
-                                        schedule(now_time, lambda: nxt(now_time))
-                                    else:
-                                        pool.free += 1
-                                    return
-
-                        if vertex == 2 and f == "errors" and in_fault_window(now_time) and rng.random() < 0.3:
-                            def finish_err():
-                                if pool.queue:
-                                    nxt = pool.queue.popleft()
-                                    schedule(now_time + 1.0, lambda: nxt(now_time + 1.0))
-                                else:
-                                    pool.free += 1
-                                if ctrl is not None:
-                                    ctrl.complete(now_time + 1.0, (now_time + 1.0) - arrival_ms, True)
-                                on_done(now_time + 1.0, False, "INJECTED_ERROR")
-                            schedule(now_time + 1.0, finish_err)
-                            return
-
-                        svc = draw_service(vertex, now_time)
-                        finish_local = now_time + svc
-
-                        if vertex < 3:
-                            def after_child(child_done_ms, child_ok, reason):
-                                def retry_if_needed():
-                                    should_retry = False
-                                    if not child_ok and (deadline_ms - child_done_ms) > floors[vertex + 1]:
-                                        if c == "naive_retry":
-                                            should_retry = True
-                                        elif c == "retry_budget":
-                                            should_retry = retry_gate.allows_retry(0, None, 0, 0)
-                                        elif c == "dacshed_retry":
-                                            should_retry = (ctrl.gradient < DAC_THETA_HIGH)
-
-                                    if should_retry:
-                                        if retry_gate:
-                                            retry_gate._tokens = max(0.0, retry_gate._tokens - 1.0)
-                                        schedule(child_done_ms + NET_HOP_MS,
-                                                 lambda: handle_call(req_id, vertex + 1, child_done_ms + NET_HOP_MS, deadline_ms,
-                                                                     lambda t, ok, r: after_child(t, ok, r)))
-                                        return
-
-                                    if retry_gate:
-                                        if child_ok:
-                                            retry_gate._tokens = min(retry_gate._max_tokens, retry_gate._tokens + 0.1)
-                                        else:
-                                            retry_gate._tokens = max(0.0, retry_gate._tokens - 1.0)
-
-                                    if pool.queue:
-                                        nxt = pool.queue.popleft()
-                                        schedule(child_done_ms, lambda: nxt(child_done_ms))
-                                    else:
-                                        pool.free += 1
-                                    if ctrl is not None:
-                                        ctrl.complete(child_done_ms, child_done_ms - arrival_ms, not child_ok)
-                                    on_done(child_done_ms, child_ok, reason)
-
-                                retry_if_needed()
-
-                            schedule(finish_local, lambda: handle_call(req_id, vertex + 1, finish_local + NET_HOP_MS, deadline_ms, after_child))
-                        else:
-                            def finish_leaf():
-                                if pool.queue:
-                                    nxt = pool.queue.popleft()
-                                    schedule(finish_local, lambda: nxt(finish_local))
-                                else:
-                                    pool.free += 1
-                                if ctrl is not None:
-                                    ctrl.complete(finish_local, finish_local - arrival_ms, False)
-                                on_done(finish_local, True, "OK")
-                            schedule(finish_local, finish_leaf)
-
-                    if pool.free > 0:
-                        pool.free -= 1
-                        start_work(arrival_ms)
-                    else:
-                        pool.queue.append(start_work)
-
-                for i, arr in enumerate(arrivals):
-                    req_id = f"r{i}"
-                    deadline = arr + SLA_MS
-                    def record(done_ms, ok, reason, a=arr):
-                        run_res.append((a, done_ms, ok, reason))
-                    schedule(arr, lambda a=arr, rid=req_id, d=deadline, r=record: handle_call(rid, 0, a, d, r))
-
-                while events:
-                    t, _, act = heapq.heappop(events)
-                    act()
-
-                measured = run_res[WARMUP:]
-                dur_s = (measured[-1][0] - measured[0][0]) / MS_PER_S
-                completed = [x for x in measured if x[2]]
-                latencies = np.array([x[1] - x[0] for x in completed])
-                within_sla = np.array([x[1] - x[0] <= SLA_MS for x in completed])
-                goodput = float(np.sum(within_sla)) / dur_s
-                succ_frac = float(len(completed)) / len(measured) if len(measured) else 0.0
-                sla_comp = float(np.sum(within_sla)) / len(measured) if len(measured) else 0.0
-                late_frac = succ_frac - sla_comp
-                p999_ok = float(np.percentile(latencies, 99.9)) if len(latencies) else TIMEOUT_MS
-                p999_penalized = float(np.percentile([x[1] - x[0] if (x[2] and x[1] - x[0] <= SLA_MS) else SLA_MS for x in measured], 99.9))
+                rep_rows = [run_des_once(c, f, r, s) for s in seeds]
+                gp_m, _, gp_ci = _mean_ci95([x["goodput_rps"] for x in rep_rows])
+                sf_m, _, sf_ci = _mean_ci95([x["success_frac"] for x in rep_rows])
+                sc_m, _, _ = _mean_ci95([x["sla_compliance"] for x in rep_rows])
+                lf_m, _, lf_ci = _mean_ci95([x["late_frac"] for x in rep_rows])
+                p_ok_m, _, p_ok_ci = _mean_ci95([x["p999_ok_ms"] for x in rep_rows])
+                p_pen_m, _, p_pen_ci = _mean_ci95([x["p999_penalized_ms"] for x in rep_rows])
 
                 rec = {
                     "controller": c,
                     "fault": f,
                     "rate_rps": r,
-                    "goodput_rps": round(goodput, 1),
-                    "success_frac": round(succ_frac, 3),
-                    "sla_compliance": round(sla_comp, 3),
-                    "late_frac": round(late_frac, 3),
-                    "p999_ok_ms": round(p999_ok, 1),
-                    "p999_penalized_ms": round(p999_penalized, 1),
+                    "n_seeds": len(seeds),
+                    "goodput_rps": round(gp_m, 1),
+                    "goodput_ci95": round(gp_ci, 1),
+                    "success_frac": round(sf_m, 3),
+                    "success_ci95": round(sf_ci, 3),
+                    "sla_compliance": round(sc_m, 3),
+                    "late_frac": round(lf_m, 3),
+                    "late_ci95": round(lf_ci, 3),
+                    "p999_ok_ms": round(p_ok_m, 1),
+                    "p999_ok_ci95": round(p_ok_ci, 1),
+                    "p999_penalized_ms": round(p_pen_m, 1),
+                    "p999_penalized_ci95": round(p_pen_ci, 1),
                 }
                 results.append(rec)
-                print(f"[{f:8s} | {r:5.1f} req/s] {c:15s} -> Goodput: {goodput:5.1f}, Late: {late_frac*100:4.1f}%, P99.9 OK: {p999_ok:6.1f} ms")
+                print(
+                    f"[{f:8s} | {r:5.1f} req/s] {c:15s} -> Goodput: {gp_m:5.1f}±{gp_ci:3.1f}, "
+                    f"Late: {lf_m*100:4.1f}%±{lf_ci*100:3.1f}%, P99.9 OK: {p_ok_m:6.1f}±{p_ok_ci:5.1f} ms"
+                )
 
     df = pd.DataFrame(results)
     out_csv = PROJECT_ROOT / "results" / "metrics" / "controller_comparison_benchmark.csv"
@@ -605,7 +645,7 @@ def main():
         r"\centering",
         r"\footnotesize",
         r"\setlength{\tabcolsep}{4pt}",
-        r"\caption{Discrete-event simulation comparison (paired with live physical hardware runs in Table~\ref{tab:phys_controllers}) of nine overload controllers on the four-vertex chain at peak offered load (154.2\,req/s), evaluating goodput within the 250\,ms SLA, success fraction, late completion fraction ($\Delta_{\mathrm{late}}$), and P99.9 tail latency of successful requests. Deadline-budget propagation eliminates late completions by construction and bounds tail latency, whereas DAGOR, Static CB, and retry schemes waste 20\%--82\% of throughput on late completions.}",
+        r"\caption{Discrete-event simulation comparison (mean $\pm$ 95\% $t$-CI across 10 independent arrival seeds, paired with live physical hardware runs in Table~\ref{tab:phys_controllers}) of nine overload controllers on the four-vertex chain at peak offered load (154.2\,req/s). Deadline-budget propagation eliminates late completions by construction, while DAGOR, Static CB, and retry schemes waste 19\%--82\% of capacity on late completions.}",
         r"\label{tab:controller_comparison}",
         r"\resizebox{\textwidth}{!}{%",
         r"\begin{tabular}{@{}llrrrrr@{}}",
@@ -632,9 +672,14 @@ def main():
         f_sub = df_154[df_154["fault"] == fault]
         for _, row in f_sub.iterrows():
             c_label = LABEL_MAP[row["controller"]]
-            late_str = f"\\textbf{{{row['late_frac']:.3f}}}" if row["late_frac"] <= 0.005 else f"{row['late_frac']:.3f}"
-            p999_str = f"\\textbf{{{row['p999_ok_ms']:.1f}}}" if row["p999_ok_ms"] <= 260.0 else f"{row['p999_ok_ms']:.1f}"
-            lines.append(f"{fault} & {c_label} & {row['goodput_rps']:.1f} & {row['success_frac']:.3f} & {late_str} & {p999_str} & {row['p999_penalized_ms']:.1f} \\\\")
+            gp_s = f"{row['goodput_rps']:.1f} $\\pm$ {row['goodput_ci95']:.1f}"
+            sf_s = f"{row['success_frac']:.3f} $\\pm$ {row['success_ci95']:.3f}"
+            lf_raw = f"{row['late_frac']:.3f} $\\pm$ {row['late_ci95']:.3f}"
+            late_str = f"\\textbf{{{lf_raw}}}" if row["late_frac"] <= 0.005 else lf_raw
+            p_raw = f"{row['p999_ok_ms']:.1f} $\\pm$ {row['p999_ok_ci95']:.1f}"
+            p999_str = f"\\textbf{{{p_raw}}}" if row["p999_ok_ms"] <= 260.0 else p_raw
+            pen_s = f"{row['p999_penalized_ms']:.1f} $\\pm$ {row['p999_penalized_ci95']:.1f}"
+            lines.append(f"{fault} & {c_label} & {gp_s} & {sf_s} & {late_str} & {p999_str} & {pen_s} \\\\")
         if fault != "errors":
             lines.append(r"\midrule")
 

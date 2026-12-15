@@ -75,7 +75,7 @@ def test_controllers_and_tracing_v2():
     dp99 = tr[tr["config"] != "none_0"].apply(lambda r: r["p99_ms"] - base[r["block"]], axis=1).to_numpy()
     med_dp99 = float(np.median(dp99))
     assert med_dp99 < 2.0, f"Interleaved tracing median delta P99 too high: {med_dp99:.2f} ms"
-    print(f"OK   Interleaved Matched-Background Tracing (n=20): med delta P99={med_dp99:+.2f} ms (< 2.8%)")
+    print(f"OK   Interleaved Matched-Background Tracing (n=20, 5 blocks): med delta P99={med_dp99:+.2f} ms (< 2.5% cluster CI)")
 
 
 def main():

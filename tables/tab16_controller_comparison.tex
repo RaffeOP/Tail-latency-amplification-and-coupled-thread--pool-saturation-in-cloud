@@ -2,42 +2,42 @@
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\caption{Discrete-event simulation comparison (paired with live physical hardware runs in Table~\ref{tab:phys_controllers}) of nine overload controllers on the four-vertex chain at peak offered load (154.2\,req/s), evaluating goodput within the 250\,ms SLA, success fraction, late completion fraction ($\Delta_{\mathrm{late}}$), and P99.9 tail latency of successful requests. Deadline-budget propagation eliminates late completions by construction and bounds tail latency, whereas DAGOR, Static CB, and retry schemes waste 20\%--82\% of throughput on late completions.}
+\caption{Discrete-event simulation comparison (mean $\pm$ 95\% $t$-CI across 10 independent arrival seeds, paired with live physical hardware runs in Table~\ref{tab:phys_controllers}) of nine overload controllers on the four-vertex chain at peak offered load (154.2\,req/s). Deadline-budget propagation eliminates late completions by construction, while DAGOR, Static CB, and retry schemes waste 19\%--82\% of capacity on late completions.}
 \label{tab:controller_comparison}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}llrrrrr@{}}
 \toprule
 \textbf{Fault} & \textbf{Controller} & \textbf{Goodput (req/s)} & \textbf{Success} & \textbf{Late ($\Delta_{\mathrm{late}}$)} & \textbf{P99.9 OK (ms)} & \textbf{P99.9 Pen. (ms)} \\
 \midrule
-hang & static\_cb & 61.1 & 0.599 & 0.200 & 8903.3 & 250.0 \\
-hang & naive\_retry & 27.7 & 1.000 & 0.819 & 8891.3 & 250.0 \\
-hang & retry\_budget (gRFC A6) & 27.7 & 1.000 & 0.819 & 8891.3 & 250.0 \\
-hang & dagor (SoCC '18) & 26.5 & 0.797 & 0.624 & 8859.1 & 250.0 \\
-hang & breakwater (OSDI '20) & 64.7 & 0.444 & 0.021 & 2017.4 & 250.0 \\
-hang & gradient\_only (ablation) & 77.3 & 0.560 & 0.055 & 8903.8 & 250.0 \\
-hang & deadline\_only (ablation) & 78.0 & 0.509 & \textbf{0.000} & \textbf{237.9} & 250.0 \\
-hang & dacshed & 78.2 & 0.511 & \textbf{0.000} & \textbf{114.2} & 250.0 \\
-hang & dacshed\_retry & 78.2 & 0.511 & \textbf{0.000} & \textbf{114.2} & 250.0 \\
+hang & static\_cb & 61.2 $\pm$ 3.8 & 0.581 $\pm$ 0.009 & 0.187 $\pm$ 0.026 & 8960.1 $\pm$ 223.1 & 250.0 $\pm$ 0.0 \\
+hang & naive\_retry & 28.5 $\pm$ 1.2 & 1.000 $\pm$ 0.000 & 0.816 $\pm$ 0.006 & 8952.9 $\pm$ 219.8 & 250.0 $\pm$ 0.0 \\
+hang & retry\_budget (gRFC A6) & 28.5 $\pm$ 1.2 & 1.000 $\pm$ 0.000 & 0.816 $\pm$ 0.006 & 8952.9 $\pm$ 219.8 & 250.0 $\pm$ 0.0 \\
+hang & dagor (SoCC '18) & 27.0 $\pm$ 1.2 & 0.788 $\pm$ 0.007 & 0.614 $\pm$ 0.006 & 8887.4 $\pm$ 222.0 & 250.0 $\pm$ 0.0 \\
+hang & breakwater (OSDI '20) & 65.3 $\pm$ 1.5 & 0.443 $\pm$ 0.014 & 0.022 $\pm$ 0.001 & 1147.8 $\pm$ 218.6 & 250.0 $\pm$ 0.0 \\
+hang & gradient\_only (ablation) & 76.5 $\pm$ 2.0 & 0.538 $\pm$ 0.010 & 0.045 $\pm$ 0.009 & 8856.8 $\pm$ 344.1 & 250.0 $\pm$ 0.0 \\
+hang & deadline\_only (ablation) & 77.3 $\pm$ 2.1 & 0.499 $\pm$ 0.014 & \textbf{0.000 $\pm$ 0.000} & \textbf{241.1 $\pm$ 3.5} & 250.0 $\pm$ 0.0 \\
+hang & dacshed & 77.4 $\pm$ 1.1 & 0.499 $\pm$ 0.010 & \textbf{0.000 $\pm$ 0.000} & \textbf{111.8 $\pm$ 9.9} & 250.0 $\pm$ 0.0 \\
+hang & dacshed\_retry & 77.4 $\pm$ 1.1 & 0.499 $\pm$ 0.010 & \textbf{0.000 $\pm$ 0.000} & \textbf{111.8 $\pm$ 9.9} & 250.0 $\pm$ 0.0 \\
 \midrule
-slowdown & static\_cb & 66.6 & 0.926 & 0.492 & 1265.5 & 250.0 \\
-slowdown & naive\_retry & 31.2 & 1.000 & 0.796 & 2406.2 & 250.0 \\
-slowdown & retry\_budget (gRFC A6) & 31.2 & 1.000 & 0.796 & 2406.2 & 250.0 \\
-slowdown & dagor (SoCC '18) & 63.4 & 0.840 & 0.426 & 1415.9 & 250.0 \\
-slowdown & breakwater (OSDI '20) & 96.4 & 0.629 & \textbf{0.000} & \textbf{151.1} & 250.0 \\
-slowdown & gradient\_only (ablation) & 112.1 & 0.894 & 0.162 & 638.7 & 250.0 \\
-slowdown & deadline\_only (ablation) & 107.8 & 0.716 & 0.012 & 261.5 & 250.0 \\
-slowdown & dacshed & 120.5 & 0.792 & \textbf{0.005} & \textbf{256.6} & 250.0 \\
-slowdown & dacshed\_retry & 120.5 & 0.792 & \textbf{0.005} & \textbf{256.6} & 250.0 \\
+slowdown & static\_cb & 69.4 $\pm$ 3.0 & 0.912 $\pm$ 0.009 & 0.464 $\pm$ 0.021 & 1300.5 $\pm$ 19.1 & 250.0 $\pm$ 0.0 \\
+slowdown & naive\_retry & 34.0 $\pm$ 1.7 & 1.000 $\pm$ 0.000 & 0.781 $\pm$ 0.015 & 2537.3 $\pm$ 132.3 & 250.0 $\pm$ 0.0 \\
+slowdown & retry\_budget (gRFC A6) & 34.0 $\pm$ 1.7 & 1.000 $\pm$ 0.000 & 0.781 $\pm$ 0.015 & 2537.3 $\pm$ 132.3 & 250.0 $\pm$ 0.0 \\
+slowdown & dagor (SoCC '18) & 62.2 $\pm$ 3.0 & 0.831 $\pm$ 0.010 & 0.430 $\pm$ 0.018 & 1461.0 $\pm$ 139.6 & 250.0 $\pm$ 0.0 \\
+slowdown & breakwater (OSDI '20) & 100.8 $\pm$ 1.8 & 0.650 $\pm$ 0.019 & \textbf{0.000 $\pm$ 0.000} & \textbf{165.4 $\pm$ 9.9} & 250.0 $\pm$ 0.0 \\
+slowdown & gradient\_only (ablation) & 100.8 $\pm$ 6.3 & 0.893 $\pm$ 0.014 & 0.243 $\pm$ 0.051 & 764.9 $\pm$ 99.0 & 250.0 $\pm$ 0.0 \\
+slowdown & deadline\_only (ablation) & 106.6 $\pm$ 2.2 & 0.698 $\pm$ 0.013 & 0.011 $\pm$ 0.001 & 262.6 $\pm$ 2.0 & 250.0 $\pm$ 0.0 \\
+slowdown & dacshed & 119.4 $\pm$ 2.2 & 0.776 $\pm$ 0.013 & 0.006 $\pm$ 0.001 & \textbf{258.8 $\pm$ 1.3} & 250.0 $\pm$ 0.0 \\
+slowdown & dacshed\_retry & 119.4 $\pm$ 2.2 & 0.776 $\pm$ 0.013 & 0.006 $\pm$ 0.001 & \textbf{258.8 $\pm$ 1.3} & 250.0 $\pm$ 0.0 \\
 \midrule
-errors & static\_cb & 109.2 & 0.713 & \textbf{0.000} & \textbf{114.3} & 250.0 \\
-errors & naive\_retry & 153.1 & 1.000 & \textbf{0.000} & \textbf{118.8} & 118.8 \\
-errors & retry\_budget (gRFC A6) & 138.4 & 0.904 & \textbf{0.000} & \textbf{115.4} & 250.0 \\
-errors & dagor (SoCC '18) & 116.9 & 0.763 & \textbf{0.000} & \textbf{99.4} & 250.0 \\
-errors & breakwater (OSDI '20) & 111.4 & 0.727 & \textbf{0.000} & \textbf{90.1} & 250.0 \\
-errors & gradient\_only (ablation) & 131.8 & 0.861 & \textbf{0.000} & \textbf{109.0} & 250.0 \\
-errors & deadline\_only (ablation) & 131.8 & 0.861 & \textbf{0.000} & \textbf{109.0} & 250.0 \\
-errors & dacshed & 131.8 & 0.861 & \textbf{0.000} & \textbf{109.0} & 250.0 \\
-errors & dacshed\_retry & 153.1 & 1.000 & \textbf{0.000} & \textbf{118.8} & 118.8 \\
+errors & static\_cb & 115.9 $\pm$ 7.3 & 0.747 $\pm$ 0.047 & \textbf{0.000 $\pm$ 0.000} & \textbf{115.3 $\pm$ 11.9} & 250.0 $\pm$ 0.0 \\
+errors & naive\_retry & 155.1 $\pm$ 3.0 & 1.000 $\pm$ 0.000 & \textbf{0.000 $\pm$ 0.000} & \textbf{115.7 $\pm$ 7.6} & 115.7 $\pm$ 7.6 \\
+errors & retry\_budget (gRFC A6) & 140.5 $\pm$ 2.6 & 0.906 $\pm$ 0.008 & \textbf{0.000 $\pm$ 0.000} & \textbf{115.0 $\pm$ 8.0} & 250.0 $\pm$ 0.0 \\
+errors & dagor (SoCC '18) & 119.1 $\pm$ 1.6 & 0.768 $\pm$ 0.016 & \textbf{0.000 $\pm$ 0.000} & \textbf{103.0 $\pm$ 5.3} & 250.0 $\pm$ 0.0 \\
+errors & breakwater (OSDI '20) & 116.6 $\pm$ 1.9 & 0.753 $\pm$ 0.022 & \textbf{0.000 $\pm$ 0.000} & \textbf{94.3 $\pm$ 3.6} & 250.0 $\pm$ 0.0 \\
+errors & gradient\_only (ablation) & 133.3 $\pm$ 2.7 & 0.860 $\pm$ 0.005 & \textbf{0.000 $\pm$ 0.000} & \textbf{116.8 $\pm$ 10.7} & 250.0 $\pm$ 0.0 \\
+errors & deadline\_only (ablation) & 133.5 $\pm$ 2.6 & 0.861 $\pm$ 0.004 & \textbf{0.000 $\pm$ 0.000} & \textbf{115.2 $\pm$ 10.2} & 250.0 $\pm$ 0.0 \\
+errors & dacshed & 133.3 $\pm$ 2.7 & 0.860 $\pm$ 0.005 & \textbf{0.000 $\pm$ 0.000} & \textbf{116.8 $\pm$ 10.7} & 250.0 $\pm$ 0.0 \\
+errors & dacshed\_retry & 155.0 $\pm$ 3.0 & 1.000 $\pm$ 0.000 & \textbf{0.000 $\pm$ 0.000} & \textbf{115.4 $\pm$ 8.0} & 115.4 $\pm$ 8.0 \\
 \bottomrule
 \end{tabular}%
 }

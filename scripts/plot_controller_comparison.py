@@ -80,54 +80,58 @@ def main():
 
     names = [CONTROLLER_LABELS[c] for c in CONTROLLER_ORDER]
     goodput = [float(data[c]["goodput_rps"]) for c in CONTROLLER_ORDER]
+    goodput_ci = [float(data[c].get("goodput_ci95", 0.0)) for c in CONTROLLER_ORDER]
     late_pct = [float(data[c]["late_frac"]) * 100.0 for c in CONTROLLER_ORDER]
+    late_ci = [float(data[c].get("late_ci95", 0.0)) * 100.0 for c in CONTROLLER_ORDER]
     p999_ok = [float(data[c]["p999_ok_ms"]) for c in CONTROLLER_ORDER]
+    p999_ci = [float(data[c].get("p999_ok_ci95", 0.0)) for c in CONTROLLER_ORDER]
 
     fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(FULL_WIDTH_IN, 2.5))
     y_pos = np.arange(len(CONTROLLER_ORDER))
+    err_kw = {"elinewidth": 0.7, "capsize": 1.5, "ecolor": "#333333"}
 
     # Panel (a): Goodput meeting SLA
-    bars1 = ax1.barh(y_pos, goodput, color=CONTROLLER_COLORS, height=0.68, edgecolor="none")
+    bars1 = ax1.barh(y_pos, goodput, xerr=goodput_ci, error_kw=err_kw, color=CONTROLLER_COLORS, height=0.68, edgecolor="none")
     ax1.set_yticks(y_pos)
     ax1.set_yticklabels(names, fontsize=7)
     ax1.invert_yaxis()
     ax1.set_xlabel("Goodput within SLA (req/s)", fontsize=7.5)
     ax1.set_title("(a) Goodput within SLA", fontsize=8, pad=4)
     ax1.grid(axis="x", color="#e1e0d9", linestyle="-", linewidth=0.5, alpha=0.7)
-    ax1.set_xlim(0, 110)
-    for bar in bars1:
+    ax1.set_xlim(0, 118)
+    for bar, ci in zip(bars1, goodput_ci):
         w = bar.get_width()
-        ax1.text(w + 1.5, bar.get_y() + bar.get_height() / 2, f"{w:.1f}",
+        ax1.text(w + ci + 1.5, bar.get_y() + bar.get_height() / 2, f"{w:.1f}",
                  va="center", ha="left", fontsize=6.5, color=INK_SECONDARY)
 
     # Panel (b): Late completion percentage
-    bars2 = ax2.barh(y_pos, late_pct, color=CONTROLLER_COLORS, height=0.68, edgecolor="none")
+    bars2 = ax2.barh(y_pos, late_pct, xerr=late_ci, error_kw=err_kw, color=CONTROLLER_COLORS, height=0.68, edgecolor="none")
     ax2.set_yticks(y_pos)
     ax2.set_yticklabels([])
     ax2.invert_yaxis()
     ax2.set_xlabel("Late Completions (%)", fontsize=7.5)
     ax2.set_title("(b) Wasted Capacity", fontsize=8, pad=4)
     ax2.grid(axis="x", color="#e1e0d9", linestyle="-", linewidth=0.5, alpha=0.7)
-    ax2.set_xlim(0, 100)
-    for bar in bars2:
+    ax2.set_xlim(0, 108)
+    for bar, ci in zip(bars2, late_ci):
         w = bar.get_width()
-        ax2.text(w + 1.5, bar.get_y() + bar.get_height() / 2, f"{w:.1f}%",
+        ax2.text(w + ci + 1.5, bar.get_y() + bar.get_height() / 2, f"{w:.1f}%",
                  va="center", ha="left", fontsize=6.5, color=INK_SECONDARY)
 
     # Panel (c): P99.9 latency of OK requests
-    bars3 = ax3.barh(y_pos, p999_ok, color=CONTROLLER_COLORS, height=0.68, edgecolor="none")
+    bars3 = ax3.barh(y_pos, p999_ok, xerr=p999_ci, error_kw=err_kw, color=CONTROLLER_COLORS, height=0.68, edgecolor="none")
     ax3.set_yticks(y_pos)
     ax3.set_yticklabels([])
     ax3.invert_yaxis()
     ax3.set_xlabel("P99.9 OK Latency (ms)", fontsize=7.5)
     ax3.set_title("(c) Tail Latency of OK", fontsize=8, pad=4)
     ax3.grid(axis="x", color="#e1e0d9", linestyle="-", linewidth=0.5, alpha=0.7)
-    ax3.set_xlim(0, 11000)
+    ax3.set_xlim(0, 11500)
     ax3.axvline(250.0, color="#d9534f", linestyle="--", linewidth=0.8, alpha=0.8, label="250ms SLA")
     ax3.legend(loc="lower right", fontsize=6.5, frameon=False)
-    for bar in bars3:
+    for bar, ci in zip(bars3, p999_ci):
         w = bar.get_width()
-        ax3.text(w + 200.0, bar.get_y() + bar.get_height() / 2, f"{w:.0f}",
+        ax3.text(w + ci + 200.0, bar.get_y() + bar.get_height() / 2, f"{w:.0f}",
                  va="center", ha="left", fontsize=6.5, color=INK_SECONDARY)
 
     fig.subplots_adjust(left=0.15, right=0.98, top=0.88, bottom=0.18, wspace=0.22)

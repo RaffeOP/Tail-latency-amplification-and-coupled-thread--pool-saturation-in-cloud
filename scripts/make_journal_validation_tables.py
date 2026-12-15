@@ -26,23 +26,26 @@ def write_oos_table():
         r"\centering",
         r"\footnotesize",
         r"\setlength{\tabcolsep}{3.5pt}",
-        r"\caption{Out-of-sample P99.9 model accuracy across 14 stable unseen shape--load pairs spanning four holdout topologies (\texttt{chain\_D5}, \texttt{sg\_D3\_F3}, \texttt{diamond\_D4\_W6}, and \texttt{asym\_dag}).}",
+        r"\caption{Out-of-sample P99.9 model accuracy across four holdout topologies (\texttt{chain\_D5}, \texttt{sg\_D3\_F3}, \texttt{diamond\_D4\_W6}, and \texttt{asym\_dag}): 14 stable pairs ($\rho_{\mathrm{pool}}<0.9$) plus all 16 tested pairs including two post-knee saturated loads ($\rho=1.04,1.06$).}",
         r"\label{tab:oos_m2}",
-        r"\begin{tabular}{@{}lrrrr@{}}",
+        r"\begin{tabular}{@{}llrrrr@{}}",
         r"\toprule",
-        r"Model (14/16 stable pairs) & Med.\ ratio & MdAPE (\%) & Within $1.25\times$ (\%) & $r_s$ \\",
+        r"Model & Subset & Med.\ ratio & MdAPE (\%) & Within $1.25\times$ (\%) & $r_s$ \\",
         r"\midrule",
     ]
-    for name, col_r, col_p in (
-        ("M0 (max of means)", "ratio_m0_p999", "m0_p999_ms"),
-        ("M2 (moment propagation)", "ratio_m2_p999", "m2_p999_ms"),
-        ("DES (model assumptions)", "ratio_des_p999", "des_p999_ms"),
-    ):
-        med = stable[col_r].median()
-        mdape = 100.0 * np.median(np.abs(stable[col_r] - 1.0))
-        within = 100.0 * np.mean(np.abs(np.log(stable[col_r])) < np.log(1.25))
-        rs = spearmanr(stable["meas_p999_ms"], stable[col_p]).statistic
-        lines.append(f"{name} & {med:.2f} & {mdape:.1f} & {within:.0f} & {rs:.2f} \\\\")
+    for scope_lbl, sub in (("14/16 stable", stable), ("16/16 all", oos)):
+        for name, col_r, col_p in (
+            ("M0 (max of means)", "ratio_m0_p999", "m0_p999_ms"),
+            ("M2 (moment prop.)", "ratio_m2_p999", "m2_p999_ms"),
+            ("DES (model assump.)", "ratio_des_p999", "des_p999_ms"),
+        ):
+            med = sub[col_r].median()
+            mdape = 100.0 * np.median(np.abs(sub[col_r] - 1.0))
+            within = 100.0 * np.mean(np.abs(np.log(sub[col_r])) < np.log(1.25))
+            rs = spearmanr(sub["meas_p999_ms"], sub[col_p]).statistic
+            lines.append(f"{name} & {scope_lbl} & {med:.2f} & {mdape:.1f} & {within:.0f} & {rs:.2f} \\\\")
+        if scope_lbl == "14/16 stable":
+            lines.append(r"\midrule")
     lines += [r"\bottomrule", r"\end{tabular}", r"\end{table}", ""]
     (TABLES / "tab17_oos.tex").write_text("\n".join(lines))
     print("Wrote tables/tab17_oos.tex")
@@ -77,17 +80,27 @@ def write_diamond_go_table():
 
 
 def write_interleaved_tracing_table():
+    import itertools
+    from scipy import stats
+
     tr = pd.read_csv(TRACK_B / "physical_tracing_interleaved.csv")
     base = tr[tr["config"] == "none_0"].set_index("block")
     tr["dp99"] = tr["p99_ms"] - tr["block"].map(base["p99_ms"])
     tr["dp999"] = tr["p999_ms"] - tr["block"].map(base["p999_ms"])
     tr["dbg"] = tr["bg_cores"] - tr["block"].map(base["bg_cores"])
+    tr_sub = tr[tr["config"] != "none_0"]
+    blocks = sorted(tr["block"].unique())
+    by_b = [tr_sub[tr_sub["block"] == b]["dp99"].to_numpy() for b in blocks]
+    exact_meds = [np.median(np.concatenate([by_b[i] for i in comb])) for comb in itertools.product(range(len(blocks)), repeat=len(blocks))]
+    c_lo, c_hi = np.percentile(exact_meds, [2.5, 97.5])
+    blk_means = np.array([b.mean() for b in by_b])
+    t_lo, t_hi = stats.t.interval(0.95, df=len(blk_means) - 1, loc=np.mean(blk_means), scale=stats.sem(blk_means))
     lines = [
         r"\begin{table*}[t]",
         r"\centering",
         r"\footnotesize",
         r"\setlength{\tabcolsep}{4pt}",
-        r"\caption{Interleaved matched-background tracing overhead on \texttt{chain\_D4} at 115.7\,req/s across five randomized blocks, pairing the baseline ($S=0$) directly against each traced policy inside the same block.}",
+        f"\\caption{{Interleaved matched-background tracing overhead on \\texttt{{chain\\_D4}} at 115.7\\,req/s across five randomized blocks, pairing the baseline ($S=0$) directly against each traced policy inside the same block. Accounting for shared block baselines across the $n=5$ independent blocks gives a pooled median $\\Delta$P99 of $+1.09$\\,ms (exact $5^5$ block-cluster bootstrap 95\\% CI $[{c_lo:+.2f}, {c_hi:+.2f}]$\\,ms; $n=5$ block-mean $t$-CI $[{t_lo:+.2f}, {t_hi:+.2f}]$\\,ms).}}",
         r"\label{tab:tracing_interleaved}",
         r"\resizebox{\textwidth}{!}{%",
         r"\begin{tabular}{@{}lrrrrr@{}}",
